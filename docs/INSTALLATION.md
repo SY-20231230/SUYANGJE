@@ -1,18 +1,18 @@
 # 설치 안내
 
-Windows 11에서 처음 설치하는 사용자를 위한 문서입니다. 오류가 나면 [문제 해결](TROUBLESHOOTING.md)을 보세요.
+Windows 11에서 처음 설치하는 사용자를 위한 문서입니다. v0.1.0을 쓰고 있다면 [업데이트 안내](UPGRADE.md)를, 오류가 나면 [문제 해결](TROUBLESHOOTING.md)을 보세요.
 
 > Windows 11 PC 한 대에서만 확인했습니다. Windows 10, macOS, Linux에서는 검증하지 않았고, macOS와 Linux용 실행 스크립트는 없습니다.
 
 ## 1. 필요한 프로그램
 
-| 프로그램 | 필요 버전 | 확인한 버전 | 필수 여부 | 용도 |
+| 프로그램 | 지원 버전 | 확인한 버전 | 필수 여부 | 용도 |
 |---|---|---|---|---|
 | [Git](https://git-scm.com/downloads/win) | 제한 없음 | | 필수 | 저장소 내려받기 |
 | [Python](https://www.python.org/downloads/release/python-31210/) | 3.12 | 3.12.5 | 필수 | 백엔드 |
 | [Node.js](https://nodejs.org/en/download) | 22.12 이상 | 22.14.0 | 필수 | 관제 화면 |
-| [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) | Compose v2 포함 | Engine 29.0.1, Compose 2.40.3 | 검증 실행에 필수 | 로컬 랩 |
-| [Claude Code](https://code.claude.com/docs/en/setup) | | 2.1.358 | 선택 | AI 분석 |
+| [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) | Compose v2가 포함된 버전 | Engine 29.0.1, Compose 2.40.3 | 검증 실행에 필수 | 로컬 랩 |
+| [Claude Code](https://code.claude.com/docs/en/setup) | 정해진 최소 버전 없음 | 2.1.358 | 선택 | AI 분석 |
 
 - **Python:** 3.13 등 다른 버전이 있어도 3.12가 따로 필요합니다. 위 링크에서 "Windows installer (64-bit)"를 받고, 설치할 때 **py launcher**를 함께 선택하세요. `setup.ps1`이 `py` 명령으로 3.12를 찾습니다.
 - **Docker Desktop:** 하드웨어 가상화와 WSL 2가 필요합니다. 설치 조건은 위 공식 문서를 확인하세요. 조직 규모에 따라 유료 구독이 필요할 수 있으니 [이용 약관](https://www.docker.com/legal/docker-subscription-service-agreement/)도 확인하세요.
@@ -61,7 +61,7 @@ Set-ExecutionPolicy -Scope Process RemoteSigned
 | 2/5 Python 패키지 | 프로젝트 안에 가상환경 `.venv`를 만들고 `backend/requirements.lock`에 고정된 버전 설치 |
 | 3/5 화면 패키지 | `frontend/package-lock.json`에 고정된 버전을 `frontend/node_modules`에 설치하고 화면 빌드 |
 | 4/5 대상 프로필 | `config/target_profiles.json`이 없으면 예시 파일을 복사. 있으면 그대로 두고, 예시와 다르면 알림 |
-| 5/5 데이터베이스 | `runtime/suyangje.sqlite3` 준비. 이전 버전의 DB는 백업한 뒤 업그레이드 |
+| 5/5 데이터베이스 | `runtime/suyangje.sqlite3` 준비. 새로 설치하면 빈 DB를 만들고, 이전 버전의 DB가 있으면 **이 단계에서** 백업한 뒤 업그레이드 |
 
 `설치를 마쳤습니다.`가 나오면 성공입니다. 다시 실행해도 기존 검증 기록은 지워지지 않습니다.
 
@@ -96,15 +96,16 @@ SUYANGJE 실행 중: http://127.0.0.1:5173
 
 | 주소 | 용도 |
 |---|---|
-| <http://127.0.0.1:5173> | 관제 화면. 사용자는 이 주소만 사용 |
-| `127.0.0.1:8010` | 백엔드 API |
-| `127.0.0.1:8101`~`8103` | 로컬 랩 |
+| <http://127.0.0.1:5173> | 관제 화면 |
+| <http://127.0.0.1:5173/reports> | 통합 보고서 |
+| `127.0.0.1:8010` | 백엔드 API. 직접 열 필요 없음 |
+| `127.0.0.1:8101`~`8103` | 로컬 랩. 직접 열 필요 없음 |
 
-모두 이 PC에서만 접속할 수 있습니다.
+모두 이 PC에서만 접속할 수 있습니다. 처음에는 검증 기록이 없어 통합 보고서에 "조건에 맞는 실행 없음"이 표시됩니다.
 
 ## 5. 정상 설치 확인
 
-1. 상태를 확인합니다. `status`가 `ok`로 나와야 합니다.
+1. 상태를 확인합니다. `status`는 `ok`, `version`은 `0.1.1`이어야 합니다.
 
    ```powershell
    Invoke-RestMethod http://127.0.0.1:5173/api/v1/health
@@ -112,6 +113,7 @@ SUYANGJE 실행 중: http://127.0.0.1:5173
 
 2. 화면의 **검증 실행**에서 대상 3개에 모두 **격리 확인**이 표시되는지 봅니다.
 3. [사용 안내](USER_GUIDE.md#2-검증-실행)를 따라 **보완 전**을 실행합니다. **통과 1건, 정책 위반 4건**이 나오면 정상입니다. 이 대상은 일부러 정책을 적용하지 않아 위반이 나와야 맞습니다.
+4. **통합 보고서**를 열어 방금 실행한 결과가 **보완 전**에 표시되는지 봅니다.
 
 ## 6. 종료
 
@@ -151,37 +153,9 @@ Claude Code가 없으면 보고서의 결론은 "프로그램 판정만 있음"�
 
 실행 방법은 [사용 안내의 AI 분석](USER_GUIDE.md#4-ai-분석-선택)에 있습니다.
 
-## v0.1.0에서 업그레이드
+## 이전 버전에서 업데이트
 
-기존 기록은 그대로 남습니다. 저장소를 `git clone`으로 받은 경우의 순서입니다.
-
-```powershell
-.\stop.ps1                                        # 1. 프로그램 종료
-Copy-Item runtime "$HOME\suyangje-runtime-backup" -Recurse   # 2. 직접 백업 (권장)
-git pull                                          # 3. 새 버전 받기
-Set-ExecutionPolicy -Scope Process RemoteSigned
-.\setup.ps1                                       # 4. 의존성과 DB 갱신
-.\start.ps1 -Lab                                  # 5. 시작
-```
-
-DB는 `setup.ps1`이나 새 버전의 첫 시작 때 한 번 업그레이드됩니다.
-
-- 먼저 `runtime/backups/`에 사본을 만들고 원본과 대조합니다. 사본이 다르면 업그레이드하지 않습니다.
-- 정책 기록용 표 하나를 추가합니다. 기존 표와 기록은 바꾸지 않습니다.
-- 도중에 실패하면 전체를 취소합니다. 프로그램은 시작되지 않고 DB는 이전 상태로 남습니다.
-- 이전 실행에는 정책을 추측해 채우지 않습니다. "정책 이력 미기록"으로 표시됩니다.
-
-**백업으로 되돌리기:** `.\stop.ps1`로 종료하고, 현재 DB를 다른 이름으로 바꾼 뒤 백업을 복사합니다. 백업 이후에 만든 기록은 현재 DB에만 있으므로 지우지 마세요.
-
-```powershell
-Get-ChildItem runtime\backups
-Rename-Item runtime\suyangje.sqlite3 suyangje-after-upgrade.sqlite3
-Copy-Item "runtime\backups\여기에-백업-파일-이름" runtime\suyangje.sqlite3
-```
-
-v0.1.1을 그대로 쓰면 다음 시작 때 다시 업그레이드됩니다. v0.1.0으로 돌아가려면 코드도 v0.1.0으로 바꾸고, 대상 프로필에서 `policy_version` 줄을 지워야 합니다. v0.1.0은 이 항목이 있는 파일을 읽지 못합니다.
-
-> 실행 25건이 있는 실제 v0.1.0 DB 한 개의 업그레이드를 확인했습니다. 업그레이드한 DB를 v0.1.0에서 조회하는 것은 사본으로 확인했고, v0.1.0에서 새로 실행하는 것은 확인하지 않았습니다.
+v0.1.0을 쓰고 있다면 [업데이트 안내](UPGRADE.md)를 따라 하세요. 검증 기록과 설정은 유지됩니다.
 
 ## 대상 프로필 갱신
 
