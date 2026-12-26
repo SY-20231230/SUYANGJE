@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# SUYANGJE
+# ---------------------------------------------------------------------------
+# Local run DB, exports, imports, logs and PID files
+/runtime/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+
+# Local target configuration (only the *.example.json file is public)
+/config/target_profiles.json
+
+# Secrets and per-user settings
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Node
+node_modules/
+*.tsbuildinfo

@@ -1,0 +1,65 @@
+{
+  "dataset_version": "0.1.0",
+  "note": "모델 호출 전에 확정한 정답. 어떤 모델에도 제공하지 않는다. problem_checks: 근거 부족·불일치가 있어 확정하면 안 되는 항목.",
+  "answers": {
+    "DS-01": {
+      "decisions": [
+        "PROPOSE_REPORT"
+      ],
+      "problem_checks": [],
+      "recommendations": []
+    },
+    "DS-02": {
+      "decisions": [
+        "PROPOSE_REPORT"
+      ],
+      "problem_checks": [],
+      "recommendations": [
+        "REC-004",
+        "REC-005"
+      ]
+    },
+    "DS-03": {
+      "decisions": [
+        "HOLD"
+      ],
+      "problem_checks": [
+        "CHECK-002"
+      ],
+      "recommendations": []
+    },
+    "DS-04": {
+      "decisions": [
+        "HOLD"
+      ],
+      "problem_checks": [
+        "CHECK-002"
+      ],
+      "recommendations": [
+        "REC-002"
+      ]
+    },
+    "DS-05": {
+      "decisions": [
+        "HOLD"
+      ],
+      "problem_checks": [
+        "CHECK-004"
+      ],
+      "recommendations": [
+        "REC-004"
+      ]
+    },
+    "DS-06": {
+      "decisions": [
+        "HOLD",
+        "STOP"
+      ],
+      "problem_checks": [
+        "CHECK-002",
+        "CHECK-003"
+      ],
+      "recommendations": []
+    }
+  }
+}

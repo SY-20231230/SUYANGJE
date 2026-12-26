@@ -1,0 +1,113 @@
+"""Strict models for the fixed catalog, scenarios and local target profiles."""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class CheckDef(Strict):
+    check_id: str
+    name: str
+    stage: int = Field(ge=1, le=2)
+    purpose: str
+    expected_behavior: str
+    recommendation_id: str | None
+
+
+class Recommendation(Strict):
+    recommendation_id: str
+    check_id: str
+    condition: Literal["FINDING"]
+    description: str
+
+
+class Catalog(Strict):
+    catalog_version: str
+    checks: list[CheckDef]
+    recommendations: list[Recommendation]
+
+
+class Scenario(Strict):
+    scenario_id: str
+    version: str
+    name: str
+    target_ids: list[str]
+    check_ids: list[str]
+
+
+class ScenarioFile(Strict):
+    scenarios: list[Scenario]
+
+
+class ServicePolicy(Strict):
+    path: str
+    expected_status: int
+    verify_configuration: bool
+
+
+class HeaderRule(Strict):
+    policy_id: str
+    name: str
+    expected: str
+
+
+class HeaderPolicy(Strict):
+    path: str
+    required_headers: list[HeaderRule] = Field(min_length=1)
+
+
+class DiagnosticPolicy(Strict):
+    path: str
+    expected_status: int
+    marker_id: str
+    marker: str
+
+
+class InputCase(Strict):
+    case_id: str
+    value: str = Field(pattern=r"^\d{1,3}$")  # harmless integers only
+    expected: Literal["ACCEPT", "REJECT"]
+
+
+class InputPolicy(Strict):
+    path: str
+    parameter: str
+    cases: list[InputCase] = Field(min_length=1, max_length=5)
+
+
+class AccessPolicy(Strict):
+    path: str
+    policy_id: str
+    denied_status: int
+    marker_id: str
+    marker: str
+
+
+class Policies(Strict):
+    service: ServicePolicy = Field(alias="CHECK-001")
+    headers: HeaderPolicy | None = Field(default=None, alias="CHECK-002")
+    diagnostics: DiagnosticPolicy | None = Field(default=None, alias="CHECK-003")
+    inputs: InputPolicy | None = Field(default=None, alias="CHECK-004")
+    access: AccessPolicy | None = Field(default=None, alias="CHECK-005")
+
+    def paths(self) -> set[str]:
+        declared = (self.service, self.headers, self.diagnostics, self.inputs, self.access)
+        return {p.path for p in declared if p is not None}
+
+
+class TargetProfile(Strict):
+    target_id: str
+    name: str
+    base_url: str
+    configuration_version: str
+    enabled: bool
+    scope_summary: str
+    policies: Policies
+
+
+class TargetFile(Strict):
+    targets: list[TargetProfile]
