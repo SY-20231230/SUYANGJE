@@ -50,15 +50,36 @@ def test_rates_are_none_without_a_denominator():
     assert s["completion_rate"] == 0.8 and s["pass_rate"] == 0.25
 
 
+POLICY = {"criteria_hash": "sha256:a", "engine_version": "1", "policy_snapshot": {"checks": {"CHECK-002": {"path": "/"}}}}
+
+
 def _run(**kw):
     return {"run_id": "r", "target_id": "LAB-CONTROL-A", "scenario_id": "SCN-002", "scenario_version": "0.1.0", "catalog_version": "0.1.0", "configuration_version": "a", **kw}
 
 
 @pytest.mark.parametrize("after,change", [("PASS", "IMPROVED"), ("FINDING", "UNRESOLVED"), ("ERROR", "NOT_CONFIRMED"), ("SKIPPED", "NOT_CONFIRMED"), ("INCONCLUSIVE", "NOT_CONFIRMED")])
 def test_only_finding_to_pass_counts_as_improved(after, change):
-    c = compare(_run(), [{"check_id": "CHECK-002", "verdict": "FINDING"}], _run(target_id="LAB-CONTROL-B"), [{"check_id": "CHECK-002", "verdict": after}])
+    c = compare(_run(), [{"check_id": "CHECK-002", "verdict": "FINDING"}], _run(target_id="LAB-CONTROL-B"), [{"check_id": "CHECK-002", "verdict": after}], POLICY, POLICY)
     assert c["comparable"] and c["items"][0]["change"] == change
     assert c["improvement_rate"] == (1.0 if after == "PASS" else 0.0)
+
+
+@pytest.mark.parametrize("before,after,state,words", [
+    (None, POLICY, "LIMITED", "이전 실행에 정책 이력이"), (POLICY, None, "LIMITED", "현재 실행에 정책 이력이"), (None, None, "LIMITED", "이전 및 현재"),
+    (POLICY, {**POLICY, "engine_version": "2"}, "LIMITED", "엔진"),
+    (POLICY, {**POLICY, "criteria_hash": "sha256:b", "policy_snapshot": {"checks": {"CHECK-002": {"path": "/x"}}}}, "NOT_COMPARABLE", "보안 헤더 검증")])
+def test_no_improvement_is_confirmed_without_proof_of_the_same_policy(before, after, state, words):
+    c = compare(_run(), [{"check_id": "CHECK-002", "verdict": "FINDING"}], _run(target_id="LAB-CONTROL-B"), [{"check_id": "CHECK-002", "verdict": "PASS"}], before, after)
+    assert (c["comparability"], c["comparable"], c["improvement_rate"], c["confirmed_improvements"]) == (state, False, None, []) and words in c["reason"]
+    assert c["items"][0]["previous_verdict"] == "FINDING" and "개선 확인" not in c["items"][0]["change_label"]
+    assert ("참고" in c["items"][0]["change_label"]) == (state == "LIMITED")
+
+
+def test_service_pass_says_what_was_checked():
+    checked = ev.evaluate_service(P.service, A.configuration_version, obs(body='{"configuration_version":"control-a-0.1.0"}'))
+    status_only = ev.evaluate_service(P.service.model_copy(update={"verify_configuration": False}), "x", obs())
+    assert checked.verdict is status_only.verdict is V.PASS
+    assert "일치함" in checked.reason and "확인하지 않음" in status_only.reason and "등록 구성 일치" not in status_only.evidence
 
 
 def test_T012_different_catalog_version_is_not_comparable():

@@ -6,6 +6,7 @@
       "base_url": "http://127.0.0.1:8101",
       "configuration_version": "juice-shop-v20.5.0",
       "enabled": true,
+      "policy_version": "lab-policy-1",
       "scope_summary": "로컬 Juice Shop, 서비스 상태 확인. 헤더·진단 정책은 선언되지 않아 적용 제외",
       "policies": {
         "CHECK-001": {
@@ -21,6 +22,7 @@
       "base_url": "http://127.0.0.1:8102",
       "configuration_version": "control-a-0.1.0",
       "enabled": true,
+      "policy_version": "lab-policy-1",
       "scope_summary": "자체 통제 앱 A 구성, 로컬 전용, CHECK-001~005",
       "policies": {
         "CHECK-001": {
@@ -90,6 +92,7 @@
       "base_url": "http://127.0.0.1:8103",
       "configuration_version": "control-b-0.1.0",
       "enabled": true,
+      "policy_version": "lab-policy-1",
       "scope_summary": "자체 통제 앱 B 구성, 로컬 전용, CHECK-001~005",
       "policies": {
         "CHECK-001": {

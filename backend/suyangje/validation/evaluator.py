@@ -56,7 +56,8 @@ def evaluate_service(policy: ServicePolicy, configuration_version: str, obs: Obs
         evidence += f", 등록 구성 일치 {_yes(same)}"
         if not same:
             return Outcome(Verdict.ERROR, "등록 구성과 다른 서비스", "대상 구성 버전을 확인할 수 없음", evidence)
-    return Outcome(Verdict.PASS, f"상태 코드 {obs.status}", "기대한 서비스 상태를 수신함", evidence)
+        return Outcome(Verdict.PASS, f"상태 코드 {obs.status}, 등록 구성 확인", "기대한 상태 코드를 받았고 대상 구성이 등록 정보와 일치함", evidence)
+    return Outcome(Verdict.PASS, f"상태 코드 {obs.status}", "기대한 상태 코드를 받음. 대상 구성의 일치 여부는 확인하지 않음", evidence)
 
 
 def evaluate_headers(policy: HeaderPolicy, obs: Observation) -> Outcome:

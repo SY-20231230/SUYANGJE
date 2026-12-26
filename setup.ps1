@@ -43,7 +43,12 @@ try {
 
 Write-Host '[4/5] 로컬 대상 프로필'
 $profiles = Join-Path $root 'config\target_profiles.json'
-if (-not (Test-Path $profiles)) { Copy-Item (Join-Path $root 'config\target_profiles.example.json') $profiles }
+$example = Join-Path $root 'config\target_profiles.example.json'
+if (-not (Test-Path $profiles)) { Copy-Item $example $profiles }
+elseif ((Get-FileHash $profiles).Hash -ne (Get-FileHash $example).Hash) {
+    Write-Warning 'config\target_profiles.json이 이 버전의 예시 파일과 다릅니다. 직접 바꾼 설정일 수 있어 덮어쓰지 않았습니다.'
+    Write-Host '  반영 방법은 docs\INSTALLATION.md의 "대상 프로필 갱신"을 참고하세요.'
+}
 
 Write-Host '[5/5] 데이터베이스 준비'
 & $python -c 'from suyangje.main import init_database; init_database()'; Assert-LastExit '데이터베이스 준비'

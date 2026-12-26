@@ -17,6 +17,8 @@ class ApprovedScope:
     scenario_version: str
     catalog_version: str
     previous_run_id: str | None
+    criteria_hash: str
+    target_config_hash: str
 
 
 class ApprovalStore:

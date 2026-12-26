@@ -37,8 +37,8 @@ async def start_run(body: RunRequest, svc: Svc) -> dict:
 
 
 @router.get("/runs")
-def list_runs(svc: Svc, limit: Annotated[int, Query(ge=1, le=200)] = 50) -> dict:
-    return {"runs": svc.reader.runs(limit)}
+def list_runs(svc: Svc, limit: Annotated[int, Query(ge=1, le=200)] = 50, target_id: Id | None = None) -> dict:
+    return {"runs": svc.reader.runs(limit, target_id)}
 
 
 @router.get("/runs/{run_id}")

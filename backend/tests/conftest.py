@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import shutil
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -53,9 +54,9 @@ class FakeLab:
 
 
 class Harness:
-    def __init__(self, runtime: Path, lab: FakeLab, limits=LIMITS):
+    def __init__(self, runtime: Path, lab: FakeLab, limits=LIMITS, config: Path = ROOT / "config"):
         self.runtime, self.lab = runtime, lab
-        self.app = create_app(ROOT / "config", runtime, lambda: httpx.MockTransport(lab), limits, lambda: lab.state)
+        self.app = create_app(config, runtime, lambda: httpx.MockTransport(lab), limits, lambda: lab.state)
         self.token = (runtime / "session.token").read_text()
         self.http = TestClient(self.app, base_url="http://127.0.0.1:8010", headers={"X-Suyangje-Session": self.token})
         self.http.__enter__()
@@ -105,6 +106,18 @@ class Harness:
             return "\n".join(conn.iterdump())
         finally:
             conn.close()
+
+
+def make_config(folder: Path, change=None) -> Path:
+    """A private copy of the public configuration, optionally edited. The user's own file is never touched."""
+    folder.mkdir(exist_ok=True)
+    for name in ("catalog.json", "scenarios.json"):
+        shutil.copy(ROOT / "config" / name, folder / name)
+    data = json.loads((ROOT / "config/target_profiles.example.json").read_text("utf-8"))
+    if change:
+        change({t["target_id"]: t for t in data["targets"]})
+    (folder / "target_profiles.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+    return folder
 
 
 def attest(runtime: Path, *, hours=1, isolated=True, version=1):

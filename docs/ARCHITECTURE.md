@@ -236,6 +236,7 @@ ID는 UUID 문자열 또는 고정 카탈로그 ID를 사용한다. UTC ISO 8601
 | audit_reviews | review_id TEXT PK, run_id FK, task_id FK, phase TEXT, initial_review_id FK NULL, referenced_assessments_json TEXT, consistency_status TEXT, discrepancy_reason TEXT NULL, evidence_refs_json TEXT |
 | command_decisions | decision_id TEXT PK, run_id FK, task_id FK, proposed_status TEXT, reason TEXT, evidence_refs_json TEXT, source_audit_refs_json TEXT, approval_required BOOL, approval_status TEXT |
 | reports | report_id TEXT PK, run_id FK, task_id FK NULL, source_type TEXT, source_refs_json TEXT, summary_json TEXT, caveats_json TEXT, created_at TEXT |
+| run_policy_records (v0.1.1) | run_id TEXT PK/FK, policy_version TEXT NULL, criteria_hash TEXT, target_config_hash TEXT, policy_snapshot_json TEXT, expected_json TEXT, engine_version TEXT, created_at TEXT |
 
 원본 ValidationResult와 Evidence는 검증 프로세스에서만 생성한다. ID 교차 참조, ENUM, 필수값, 허용 상태 전이는 서비스와 DB 제약으로 점검한다. 분석·감찰·보고는 별도 레코드를 추가하며 원본 결과를 덮어쓰지 않는다. 종료된 실행을 수정하지 않고 후속 실행 ID를 생성한다.
 
@@ -248,6 +249,7 @@ erDiagram
   SCENARIOS ||--o{ VALIDATION_RUNS : uses
   VALIDATION_RUNS ||--o{ VALIDATION_RESULTS : records
   VALIDATION_RESULTS ||--o{ EVIDENCE : supports
+  VALIDATION_RUNS ||--o| RUN_POLICY_RECORDS : judged_by
   VALIDATION_RUNS ||--o{ AGENT_TASKS : reviewed_by
   AGENT_TASKS ||--o{ AGENT_ASSESSMENTS : produces
   AGENT_TASKS ||--o{ AUDIT_REVIEWS : audits
@@ -264,6 +266,25 @@ erDiagram
 - v0.1에서 삭제·수정 API, 실제 운영 데이터 또는 원문 로그 저장은 제공하지 않는다.
 - index 후보: validation_runs(target_id, started_at), validation_results(run_id), agent_tasks(run_id, agent_id), audit_reviews(run_id), reports(run_id).
 - 실제 DDL, 마이그레이션, 타입·검증 규칙은 구현 후 테스트로 확정한다.
+
+### 7.3 정책 이력과 비교 (v0.1.1)
+
+- 실행을 만드는 거래에서 정책 기록을 함께 저장한다. 수정·삭제와 이전 실행에 대한 추가는 DB 트리거가 거부한다.
+- `criteria_hash`는 시나리오가 적용하는 판정 규칙, `target_config_hash`는 대상의 등록 구성 전체를 정규화한 SHA-256이다. `policy_version`은 이름일 뿐이며 해시에 포함하지 않는다.
+- 스냅샷에 대상 주소를 넣지 않고 실험용 표식은 digest로 바꾼다. 비밀 형태의 값이 있으면 기록과 실행을 모두 거부한다.
+- 승인할 때와 실행 직전에 설정 파일을 다시 읽는다. 시작 시점과 다르거나 읽을 수 없으면 요청 없이 거부한다.
+
+| 비교 가능 여부 | 조건 | 개선 확인율 |
+|---|---|---|
+| COMPARABLE | 두 실행의 `criteria_hash`와 판정 엔진 버전이 같음 | 계산 |
+| LIMITED | 정책 이력이 없거나 판정 엔진 버전이 다름 | N/A, 변화는 참고용 |
+| NOT_COMPARABLE | `criteria_hash`가 다름 | N/A, 달라진 항목 표시 |
+
+비교 가능 여부는 `previous_run_id`에 따른 실제 재검증 관계와 별도로 표시한다.
+
+### 7.4 마이그레이션 (v0.1.1)
+
+`PRAGMA user_version`으로 형식을 구분한다(v0.1.0은 0, v0.1.1은 1). 기존 DB는 `runtime/backups/`에 백업하고 무결성과 내용을 대조한 뒤 한 거래로 변경한다. 기존 표의 내용이 달라지거나 오류가 나면 전체를 취소하고 시작하지 않는다. 더 새로운 형식의 DB는 변경하지 않고 거부한다.
 
 ## 8. API 설계 (로컬 전용)
 
@@ -286,6 +307,10 @@ erDiagram
 | GET | /api/v1/runs/{run_id}/report | 결과 및 현재 보고 상태 조회 | P0 |
 | GET | /api/v1/runs/{run_id}/comparison | 이전 실행과 비교 가능 항목 조회 | P1 |
 | GET | /api/v1/runs/{run_id}/export | 마스킹된 요약 보고서 내보내기 | P1 |
+| GET | /api/v1/reports/integrated | 대상별로 선택한 실행의 통합 보고서 조회 (v0.1.1) | P1 |
+| GET | /api/v1/reports/integrated/export | 통합 보고서를 Markdown 또는 JSON으로 내보내기 (v0.1.1) | P1 |
+
+통합 보고서는 저장된 기록만 읽는다. `basis`는 `latest`(최근 완료 실행) 또는 `analyzed`(실제 AI 분석을 마친 최근 실행)이고, `before`, `after`, `juice`로 Run ID를 직접 고를 수 있다. 서로 다른 실행의 AI 의견을 합치지 않으며 종합 점수를 만들지 않는다.
 
 실행 요청 예시는 Target ID, Scenario ID, scenario_version만 포함하는 구조이며 명시적인 로컬 관리자 승인 참조를 요구한다. 실행 승인 정보는 서버에서 검증하며 JSON의 임의 approved=true 값만으로 실행을 허용하지 않는다. AI 결과 가져오기 API에는 실행 권한이 없다. UI와 API는 로컬 세션 제한 및 허용 출처를 적용한다. 네트워크 공개용 다중 사용자 서비스는 후속 설계다.
 
@@ -351,6 +376,8 @@ v0.1은 실제 에이전트별 호출을 우선 검증한다. Claude Code 상위
 | 지휘/감찰 | 7개 이름 및 실제 상태, 적용 역할, 양광 제안, 배구의 독립/대조 상태 |
 | 보고서 | 원본 판정/AI 해석/미확정·실패/권고의 분리 |
 | 이력 및 재검증 | 이전·신규 Run ID, 구성 및 정책 버전, 비교 가능 여부 |
+| 통합 보고서 (v0.1.1) | 대상별 선택 실행, 판정·AI 분석·감찰·결론 상태, 재검증 관계와 비교 가능 여부, 내보내기 |
+| AI 분석 안내 (v0.1.1) | 전체 Run ID, 실행 명령과 복사, 예상 호출 수, 전송·사용량 고지. 화면에서 호출을 실행하지 않음 |
 
 P0 화면은 하나의 실행 설정 및 결과 상세로 합쳐도 된다. 자동 보완 버튼, 임의 URL 입력, 미지원 단계 실행 버튼은 제공하지 않는다. 전체 보안 우수 등급이나 침투 성공률은 표시하지 않는다. 판정 완료율과 통과율은 별도 지표로 표시하며 분모가 0일 때 N/A로 처리한다. 에이전트 작업 상태와 프로그램 판정은 서로 다른 배지/열로 구분한다.
 

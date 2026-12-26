@@ -22,8 +22,8 @@ test("durations and states", () => {
   expect(stopReason("NEW_CODE")).toBe("NEW_CODE");
 });
 
-test("only finished, undisputed states look positive", () => {
-  expect(["COMPLETED", "COMPLETE", "CONSISTENT"].map(statusTone)).toEqual(["good", "good", "good"]);
-  for (const code of ["HELD", "STOPPED", "REVIEWABLE", "NOT_DONE", "UNKNOWN_CODE"]) expect(statusTone(code)).not.toBe("good");
+test("only finished states look positive; an agreeing audit is not a safety mark", () => {
+  expect(["COMPLETED", "COMPLETE"].map(statusTone)).toEqual(["good", "good"]);
+  for (const code of ["CONSISTENT", "HELD", "STOPPED", "REVIEWABLE", "NOT_DONE", "UNKNOWN_CODE"]) expect(statusTone(code)).not.toBe("good");
   expect(stopReason("LAB_CHANGED")).toContain("승인 무효");
 });

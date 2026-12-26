@@ -4,6 +4,7 @@ import { ApiError, api } from "../api/client";
 import { useApi } from "../api/useApi";
 import { AgentChart } from "../components/AgentChart";
 import { AUDIT, DECISION, PHASE, SOURCE, TASK_STATE, duration, kst, shortId } from "../components/format";
+import { GuidePanel } from "../components/CopyCommand";
 import { CommandPanel } from "../components/CommandPanel";
 import { Badge, Empty, ErrorNotice, Loading, Notice, Panel, RunTabs } from "../components/ui";
 
@@ -29,7 +30,7 @@ export function AgentsPage() {
   };
 
   if (!view.data) return view.error ? <ErrorNotice error={view.error} /> : <Loading />;
-  const { agents, command, tasks, audits, decisions, hold_reasons, decision_conflict } = view.data;
+  const { agents, command, guide, tasks, audits, decisions, hold_reasons, decision_conflict } = view.data;
   const decision = decisions.at(-1);
   const names = Object.fromEntries(agents.map((a) => [a.agent_id, a.name]));
 
@@ -38,6 +39,7 @@ export function AgentsPage() {
       <div className="page-head"><h1>에이전트 관제 <small className="mono">{shortId(runId)}</small></h1></div>
       <RunTabs runId={runId} active="agents" />
       <ErrorNotice error={view.error} />
+      <GuidePanel guide={guide} runId={runId} started={tasks.length > 0} />
       <Panel title="지휘 체계"><AgentChart agents={agents} /></Panel>
       <CommandPanel command={command} />
 
@@ -59,7 +61,7 @@ export function AgentsPage() {
 
       <Panel title="호출 기록">
         {tasks.length === 0 ? (
-          <Empty>호출 기록이 없습니다. 프로젝트 폴더에서 <code>python scripts/review.py run {runId} --confirm-send</code>를 실행하세요.</Empty>
+          <Empty>호출 기록이 없습니다.</Empty>
         ) : (
           <div className="scroll">
             <table>
@@ -69,7 +71,7 @@ export function AgentsPage() {
                   <tr key={t.task_id}>
                     <td className="nowrap">{names[t.agent_id]}</td><td className="nowrap">{PHASE[t.phase]}</td>
                     <td><Badge of={SOURCE[t.source_type]} code={t.source_type} /></td>
-                    <td><Badge of={TASK_STATE[t.state]} code={t.state} />{t.error_reason && <small className="block">{t.error_reason}</small>}</td>
+                    <td><Badge of={TASK_STATE[t.state]} code={t.state} />{t.error_reason && <small className="block">{t.error_label} <code>{t.error_reason}</code></small>}</td>
                     <td className="mono" title={t.invocation_ref ?? undefined}>{t.invocation_ref ? shortId(t.invocation_ref) : "N/A"}</td>
                     <td className="nowrap">{t.model_label ?? "N/A"}</td><td className="nowrap">{kst(t.started_at)}</td>
                     <td className="num">{duration(t.usage?.duration_ms ?? null)}</td><td className="num">{t.usage?.output_tokens ?? "N/A"}</td>

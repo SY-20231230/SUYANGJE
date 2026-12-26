@@ -12,7 +12,7 @@ export function ReportPage() {
   return (
     <>
       <div className="page-head">
-        <h1>종합 보고서 <small className="mono">{shortId(runId)}</small></h1>
+        <h1>{view.data.run.display.target} 보고서 <small className="mono">{shortId(runId)}</small></h1>
         {view.data.report_state !== "NOT_AVAILABLE" && <div className="actions"><a className="button" href={api.exportUrl(runId, "markdown")}>Markdown 받기</a><a className="button" href={api.exportUrl(runId, "json")}>JSON 받기</a></div>}
       </div>
       <RunTabs runId={runId} active="report" />

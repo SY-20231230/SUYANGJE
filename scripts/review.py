@@ -1,7 +1,7 @@
 """Run the SUYANGJE review workflow with separate Claude Code sessions.
 
-  python scripts/review.py run <RUN_ID> --confirm-send
-  python scripts/review.py import <RUN_ID> <FILE>
+  .\\.venv\\Scripts\\python.exe scripts\\review.py run "<RUN_ID>" --confirm-send
+  .\\.venv\\Scripts\\python.exe scripts\\review.py import <RUN_ID> <FILE>
 
 `run` calls each role in its own `claude -p` session, started in an empty folder
 outside the repository with every tool removed. The role only sees the masked JSON
@@ -68,6 +68,12 @@ def parse_json(text: str) -> dict:
     return value
 
 
+def model_error(event: dict) -> str:
+    """Code for a failed result event. The CLI can report is_error together with subtype "success"."""
+    subtype = str(event.get("subtype") or "error").upper()
+    return "MODEL_ERROR_RESULT" if subtype == "SUCCESS" else f"MODEL_{subtype}"[:80]
+
+
 def call_claude(agent: str, definition: dict, prompt: str, session_id: str, model: str | None) -> dict:
     """One isolated session. Returns what was observed, including any failure."""
     exe = shutil.which("claude")
@@ -102,11 +108,11 @@ def call_claude(agent: str, definition: dict, prompt: str, session_id: str, mode
                 if isinstance(event.get(key), (int, float)):
                     seen["usage"][key] = event[key]
             if event.get("is_error") or event.get("subtype") != "success":
-                seen["error"] = f"MODEL_{str(event.get('subtype', 'error')).upper()}"[:80]
+                seen["error"] = model_error(event)
             else:
                 seen["text"] = event.get("result")
     if seen["text"] is None and seen["error"] is None:
-        seen["error"] = f"CLI_EXIT_{done.returncode}"
+        seen["error"] = f"CLI_EXIT_{done.returncode}" if done.returncode else "NO_RESULT"
     if seen["error"] is None and (seen["tools"] != [] or seen["mcp_servers"] != []):
         seen["error"] = "ISOLATION_NOT_CONFIRMED"
     return seen

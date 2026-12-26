@@ -9,7 +9,9 @@ from typing import Any
 
 from ..domain.enums import RunState, Verdict
 from ..domain.ids import digest, new_id, utc_now
+from ..policy.fingerprint import PolicyRecord
 from ..policy.registry import ScenarioCatalog, TargetRegistry
+from .migration import upgrade
 
 _JSON_SUFFIX = "_json"
 
@@ -56,11 +58,7 @@ class Repository:
 
     # -- setup ------------------------------------------------------------
     def initialize(self, targets: TargetRegistry, scenarios: ScenarioCatalog) -> None:
-        conn = sqlite3.connect(self._path)
-        try:
-            conn.executescript(Path(__file__).with_name("schema.sql").read_text("utf-8"))
-        finally:
-            conn.close()
+        self.migration_backup = upgrade(self._path, Path(__file__).with_name("schema.sql").read_text("utf-8"))
         with self._tx() as c:
             for t in targets.all():
                 c.execute(
@@ -85,8 +83,10 @@ class Repository:
             run_id = row["run_id"]
             with self._tx() as c:
                 c.execute("UPDATE validation_runs SET state='RUNNING' WHERE run_id=?", (run_id,))
+                stored = c.execute("SELECT expected_json FROM run_policy_records WHERE run_id=?", (run_id,)).fetchone()
+                expected = {e["check_id"]: e["expected_behavior"] for e in json.loads(stored[0])} if stored else {}
                 for item in self._missing_items(c, run_id):
-                    self._insert_result(c, run_id, item["check_id"], item["stage"], Verdict.SKIPPED, item["expected_behavior"],
+                    self._insert_result(c, run_id, item["check_id"], item["stage"], Verdict.SKIPPED, expected.get(item["check_id"], item["expected_behavior"]),
                                         "점검하지 않음", "서비스가 중단되어 실행하지 못함", 0, None, "요청 결과 없음. 사유: SERVICE_INTERRUPTED")
                 c.execute("UPDATE validation_runs SET state=?, finished_at=?, stop_reason=? WHERE run_id=?",
                           (RunState.FAILED, utc_now(), "SERVICE_INTERRUPTED", run_id))
@@ -104,7 +104,7 @@ class Repository:
     # -- original records -------------------------------------------------
     def create_run(self, *, target_id: str, configuration_version: str, scenario_id: str, scenario_version: str,
                    catalog_version: str, scope_summary: str, planned_count: int, approval_reference: str | None,
-                   previous_run_id: str | None, rejected_reason: str | None = None) -> str:
+                   previous_run_id: str | None, policy: PolicyRecord, rejected_reason: str | None = None) -> str:
         run_id, now = new_id(), utc_now()
         rejected = rejected_reason is not None
         with self._tx() as c:
@@ -116,6 +116,9 @@ class Repository:
                  RunState.REJECTED if rejected else RunState.REQUESTED, scope_summary, approval_reference, planned_count,
                  now, now if rejected else None, 0 if rejected else None, previous_run_id, rejected_reason),
             )
+            c.execute("INSERT INTO run_policy_records VALUES (?,?,?,?,?,?,?,?)",
+                      (run_id, policy.policy_version, policy.criteria_hash, policy.target_config_hash, json.dumps(policy.snapshot, ensure_ascii=False),
+                       json.dumps(policy.expected, ensure_ascii=False), policy.engine_version, now))
         return run_id
 
     def mark_running(self, run_id: str) -> None:
@@ -144,8 +147,22 @@ class Repository:
             self._insert_result(c, *args)
 
     # -- reads ------------------------------------------------------------
-    def list_runs(self, limit: int) -> list[dict]:
-        return self._query("SELECT * FROM validation_runs ORDER BY started_at DESC, rowid DESC LIMIT ?", (limit,))
+    def list_runs(self, limit: int, target_id: str | None = None) -> list[dict]:
+        return self._query("SELECT * FROM validation_runs WHERE ? IS NULL OR target_id=? ORDER BY started_at DESC, rowid DESC LIMIT ?", (target_id, target_id, limit))
+
+    def policies(self, run_ids: list[str]) -> dict[str, dict]:
+        marks = ",".join("?" * len(run_ids))
+        return {r["run_id"]: r for r in self._query(f"SELECT * FROM run_policy_records WHERE run_id IN ({marks})", tuple(run_ids))}
+
+    def finished_steps(self, run_ids: list[str]) -> dict[str, dict]:
+        """Per run: source of each completed agent step, and whether any task exists at all."""
+        out: dict[str, dict] = {}
+        marks = ",".join("?" * len(run_ids))
+        for r in self._query(f"SELECT run_id, agent_id, phase, state, source_type FROM agent_tasks WHERE run_id IN ({marks})", tuple(run_ids)):
+            steps = out.setdefault(r["run_id"], {})
+            if r["state"] == "COMPLETED":
+                steps[(r["agent_id"], r["phase"])] = r["source_type"]
+        return out
 
     def get_run(self, run_id: str) -> dict | None:
         rows = self._query("SELECT * FROM validation_runs WHERE run_id=?", (run_id,))

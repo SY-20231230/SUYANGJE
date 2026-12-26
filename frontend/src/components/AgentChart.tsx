@@ -18,7 +18,7 @@ function Card({ agent }: { agent: Agent }) {
             </li>
           ))}
         </ul>
-      ) : <ul><li><span>v0.1 실행 불가</span><Badge of={TASK_STATE.UNSUPPORTED} code="UNSUPPORTED" /></li></ul>}
+      ) : <ul><li><span>이번 버전에서 실행 불가</span><Badge of={TASK_STATE.UNSUPPORTED} code="UNSUPPORTED" /></li></ul>}
     </article>
   );
 }

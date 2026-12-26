@@ -57,15 +57,17 @@ def test_screen_json_and_markdown_agree(h, run_a):
         wanted += [x for i in screen["open_items"] for x in (i["source"], i["kind"], i["text"])] + [o["assessment_summary"] for o in screen["ai_opinions"]]
         wanted += [screen["command"]["label"], screen["command"]["reason"], *screen["caveats"]] + [r["description"] for r in screen["recommendations"]]
         wanted += [t for x in screen["role_limitations"] for t in x["limitations"]]
+        wanted += [r["name"] for r in screen["results"]] + [screen["admin_review"]["label"], screen["run"]["display"]["target"], screen["run"]["policy"]["criteria_hash"]]
+        wanted += [p["expected_behavior"] for p in screen["policy_plan"]] + [c["name"] for c in screen["calls"]]
         if screen["comparison"]:
-            wanted += [screen["comparison"]["previous_run_id"], *(i["change"] for i in screen["comparison"]["items"])]
+            wanted += [screen["comparison"]["previous_run_id"], *(i["change_label"] for i in screen["comparison"]["items"])]
         assert [w for w in wanted if flat(w) not in text] == []
 
 
 def test_recorded_text_cannot_forge_markdown_structure(h, run_a):
     review_with_unknowns(h, run_a)
     text = exports(h, run_a)[2]
-    assert not any(line.startswith("## 가짜") for line in text.splitlines()) and text.count("\n## ") == 11
+    assert not any(line.startswith("## 가짜") for line in text.splitlines()) and text.count("\n## ") == 13
 
 
 def test_unknowns_narrow_the_conclusion_without_holding_it(h, run_a):
@@ -75,7 +77,7 @@ def test_unknowns_narrow_the_conclusion_without_holding_it(h, run_a):
     assert effects == {"CHECK-001": (None, 0), "CHECK-002": ("LIMIT", 1), "CHECK-003": (None, 0), "CHECK-004": ("LIMIT", 2), "CHECK-005": (None, 0)}
     end = r["status"]["conclusion"]
     assert end["code"] == "REVIEWABLE" and end["label"] == "관리자 검토 전" and "확정된 결론이 아닙니다" in end["detail"]
-    assert "CHECK-002, CHECK-004" in end["detail"] and "3건" in end["detail"]
+    assert "보안 헤더 검증, 입력값 검증" in end["detail"] and "3건" in end["detail"]
 
 
 def test_four_states_are_reported_separately(h, run_a):
@@ -127,13 +129,16 @@ def test_report_ignores_what_the_reporter_text_claims(h, run_a):
     assert after["status"]["conclusion"]["code"] == "REVIEWABLE"
 
 
-def test_frontend_fixture_has_the_current_report_shape(h, run_a):
-    """frontend/src/components/report.fixture.json feeds the screen test; keep it in step."""
+def test_frontend_fixtures_have_the_current_shape(h, run_a):
+    """The two frontend/src/components/*.fixture.json files feed the screen tests; keep them in step."""
     def shape(value):
         if isinstance(value, dict):
             return {k: shape(v) for k, v in value.items()}
         return [shape(value[0])] if isinstance(value, list) and value else type(value).__name__ if isinstance(value, bool) else None
     review_with_unknowns(h, run_a)
-    live = json.loads(h.http.get(f"/api/v1/runs/{run_a}/export?format=json").text)
-    saved = json.loads((ROOT / "frontend/src/components/report.fixture.json").read_text("utf-8"))
-    assert shape(saved) == shape(live)
+    single = json.loads(h.http.get(f"/api/v1/runs/{run_a}/export?format=json").text)
+    h.run("LAB-CONTROL-B", previous=run_a)
+    h.run("LAB-JUICE")
+    for name, live in (("report", single), ("integrated", h.get("/reports/integrated"))):
+        saved = json.loads((ROOT / f"frontend/src/components/{name}.fixture.json").read_text("utf-8"))
+        assert shape(saved) == shape(live)

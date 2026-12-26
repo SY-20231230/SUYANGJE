@@ -13,13 +13,13 @@ export function DashboardPage() {
 
   return (
     <>
-      <div className="page-head"><h1>관제 현황</h1><Link className="button primary" to="/execute">새 검증 실행</Link></div>
+      <div className="page-head"><h1>관제 현황</h1><div className="actions"><Link className="button" to="/reports">통합 보고서</Link><Link className="button primary" to="/execute">새 검증 실행</Link></div></div>
       <ErrorNotice error={runs.error} />
       {!runs.data && !runs.error && <Loading />}
       {runs.data && !latest && <Panel title="최근 검증"><Empty>아직 실행한 검증이 없습니다. 랩 격리를 확인한 뒤 새 검증을 시작하세요.</Empty></Panel>}
       {latest && (
         <Panel title="최근 검증" aside={<><Badge of={RUN_STATE[latest.state]} code={latest.state} /><Link to={`/runs/${latest.run_id}`}>상세 보기</Link></>}>
-          <p className="lead"><strong>{latest.target_id}</strong> {latest.scenario_id} <span className="mono">{shortId(latest.run_id)}</span> <span className="dim">{kst(latest.started_at)}</span></p>
+          <p className="lead"><strong>{latest.display.target}</strong> {latest.display.scenario} <span className="mono">{shortId(latest.run_id)}</span> <span className="dim">{kst(latest.started_at)}, {latest.ai.label}</span></p>
           <RunFigures run={latest} />
           <VerdictBar summary={latest.summary} />
         </Panel>

@@ -60,8 +60,8 @@ Set-ExecutionPolicy -Scope Process RemoteSigned
 | 확인 질문 | `계속할까요? (y/N)`에 `y`를 입력. `.\setup.ps1 -Yes`로 실행하면 묻지 않음 |
 | 2/5 Python 패키지 | 프로젝트 안에 가상환경 `.venv`를 만들고 `backend/requirements.lock`에 고정된 버전 설치 |
 | 3/5 화면 패키지 | `frontend/package-lock.json`에 고정된 버전을 `frontend/node_modules`에 설치하고 화면 빌드 |
-| 4/5 대상 프로필 | `config/target_profiles.json`이 없으면 예시 파일을 복사 |
-| 5/5 데이터베이스 | `runtime/suyangje.sqlite3` 준비 |
+| 4/5 대상 프로필 | `config/target_profiles.json`이 없으면 예시 파일을 복사. 있으면 그대로 두고, 예시와 다르면 알림 |
+| 5/5 데이터베이스 | `runtime/suyangje.sqlite3` 준비. 이전 버전의 DB는 백업한 뒤 업그레이드 |
 
 `설치를 마쳤습니다.`가 나오면 성공입니다. 다시 실행해도 기존 검증 기록은 지워지지 않습니다.
 
@@ -111,7 +111,7 @@ SUYANGJE 실행 중: http://127.0.0.1:5173
    ```
 
 2. 화면의 **검증 실행**에서 대상 3개에 모두 **격리 확인**이 표시되는지 봅니다.
-3. [사용 안내](USER_GUIDE.md#2-검증-실행)를 따라 `LAB-CONTROL-A`를 실행합니다. **통과 1건, 정책 위반 4건**이 나오면 정상입니다. 통제 앱 A는 일부러 정책을 적용하지 않은 대상이라 위반이 나와야 맞습니다.
+3. [사용 안내](USER_GUIDE.md#2-검증-실행)를 따라 **보완 전**을 실행합니다. **통과 1건, 정책 위반 4건**이 나오면 정상입니다. 이 대상은 일부러 정책을 적용하지 않아 위반이 나와야 맞습니다.
 
 ## 6. 종료
 
@@ -151,6 +151,62 @@ Claude Code가 없으면 보고서의 결론은 "프로그램 판정만 있음"�
 
 실행 방법은 [사용 안내의 AI 분석](USER_GUIDE.md#4-ai-분석-선택)에 있습니다.
 
+## v0.1.0에서 업그레이드
+
+기존 기록은 그대로 남습니다. 저장소를 `git clone`으로 받은 경우의 순서입니다.
+
+```powershell
+.\stop.ps1                                        # 1. 프로그램 종료
+Copy-Item runtime "$HOME\suyangje-runtime-backup" -Recurse   # 2. 직접 백업 (권장)
+git pull                                          # 3. 새 버전 받기
+Set-ExecutionPolicy -Scope Process RemoteSigned
+.\setup.ps1                                       # 4. 의존성과 DB 갱신
+.\start.ps1 -Lab                                  # 5. 시작
+```
+
+DB는 `setup.ps1`이나 새 버전의 첫 시작 때 한 번 업그레이드됩니다.
+
+- 먼저 `runtime/backups/`에 사본을 만들고 원본과 대조합니다. 사본이 다르면 업그레이드하지 않습니다.
+- 정책 기록용 표 하나를 추가합니다. 기존 표와 기록은 바꾸지 않습니다.
+- 도중에 실패하면 전체를 취소합니다. 프로그램은 시작되지 않고 DB는 이전 상태로 남습니다.
+- 이전 실행에는 정책을 추측해 채우지 않습니다. "정책 이력 미기록"으로 표시됩니다.
+
+**백업으로 되돌리기:** `.\stop.ps1`로 종료하고, 현재 DB를 다른 이름으로 바꾼 뒤 백업을 복사합니다. 백업 이후에 만든 기록은 현재 DB에만 있으므로 지우지 마세요.
+
+```powershell
+Get-ChildItem runtime\backups
+Rename-Item runtime\suyangje.sqlite3 suyangje-after-upgrade.sqlite3
+Copy-Item "runtime\backups\여기에-백업-파일-이름" runtime\suyangje.sqlite3
+```
+
+v0.1.1을 그대로 쓰면 다음 시작 때 다시 업그레이드됩니다. v0.1.0으로 돌아가려면 코드도 v0.1.0으로 바꾸고, 대상 프로필에서 `policy_version` 줄을 지워야 합니다. v0.1.0은 이 항목이 있는 파일을 읽지 못합니다.
+
+> 실행 25건이 있는 실제 v0.1.0 DB 한 개의 업그레이드를 확인했습니다. 업그레이드한 DB를 v0.1.0에서 조회하는 것은 사본으로 확인했고, v0.1.0에서 새로 실행하는 것은 확인하지 않았습니다.
+
+## 대상 프로필 갱신
+
+`config/target_profiles.json`은 이 PC에서 쓰는 대상과 정책 설정입니다. 직접 바꾼 내용일 수 있어 `setup.ps1`은 이 파일을 **절대 덮어쓰지 않습니다.** 예시 파일과 다르면 경고만 표시합니다.
+
+1. 프로그램을 종료하고 차이를 확인합니다.
+
+   ```powershell
+   .\stop.ps1
+   git diff --no-index config\target_profiles.json config\target_profiles.example.json
+   ```
+
+2. 파일을 바꾼 적이 없다면 기존 파일을 보관하고 예시로 교체합니다. 바꾼 적이 있다면 필요한 줄만 직접 옮깁니다.
+
+   ```powershell
+   Copy-Item config\target_profiles.json runtime\target_profiles.before-update.json
+   Copy-Item config\target_profiles.example.json config\target_profiles.json
+   ```
+
+3. `.\start.ps1 -Lab`으로 다시 시작합니다. 설정은 시작할 때만 읽습니다.
+
+v0.1.0과 v0.1.1의 예시는 `policy_version` 항목만 다릅니다. 이 항목은 정책에 붙이는 이름이며 없어도 됩니다. 없으면 화면에 "버전 미선언"으로 표시되고, 비교에 쓰는 해시는 똑같이 기록됩니다. 정책을 바꿨다면 이름도 함께 바꾸세요.
+
+정책 내용을 바꾸면 그 전후의 실행은 직접 비교할 수 없습니다.
+
 ## 랩만 관리하기
 
 ```powershell
@@ -160,7 +216,7 @@ Claude Code가 없으면 보고서의 결론은 "프로그램 판정만 있음"�
 .\.venv\Scripts\python.exe scripts\lab.py down     # 종료
 ```
 
-격리 확인은 최대 4시간 동안 유효합니다. 백엔드는 승인할 때와 실행 직전에 Docker를 다시 조회합니다. 컨테이너, 이미지, 네트워크, 포트, 마운트, 랩 코드가 확인 당시와 다르면 승인을 무효로 하고 요청을 보내지 않습니다.
+격리 확인은 최대 4시간 동안 유효합니다. 백엔드는 승인할 때와 실행 직전에 Docker를 다시 조회합니다. 컨테이너, 이미지, 네트워크, 포트, 마운트, 랩 코드가 확인 당시와 다르면 승인을 무효로 하고 요청을 보내지 않습니다. 정책 파일도 같은 시점에 다시 확인합니다.
 
 백엔드가 사용하는 Docker 명령은 `docker ps`, `docker container inspect`, `docker network inspect` 세 가지로 고정되어 있고, 모두 읽기 전용입니다. 랩의 구성은 [랩 문서](../lab/README.md)를 보세요.
 
