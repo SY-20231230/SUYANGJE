@@ -14,18 +14,19 @@
   "audit": {
    "code": "CONSISTENT",
    "label": "감찰 일치",
-   "detail": "최초 감찰과 후속 대조 중 더 신중한 결과입니다."
+   "detail": "최초 감찰과 후속 대조 중 더 신중한 결과입니다. 감찰 의견과 기록이 맞는지를 뜻하며, 대상이 안전하다는 뜻이 아닙니다."
   },
   "conclusion": {
    "code": "REVIEWABLE",
    "label": "관리자 검토 전",
-   "detail": "보류 사유는 없지만 확정된 결론이 아닙니다. 관리자가 검토해야 합니다. CHECK-002, CHECK-004에 범위를 제한하는 사항이 3건 있어, 이 항목의 판정은 관측한 조건에만 적용됩니다."
+   "detail": "보류 사유는 없지만 확정된 결론이 아닙니다. 관리자가 검토해야 합니다. 보안 헤더 검증, 입력값 검증에 범위를 제한하는 사항이 3건 있어, 이 항목의 판정은 관측한 조건에만 적용됩니다."
   }
  },
  "open_items": [
   {
    "effect": "LIMIT",
    "check_id": "CHECK-002",
+   "check_name": "보안 헤더 검증",
    "source": "맥철장",
    "source_type": "SIMULATED",
    "kind": "미확인",
@@ -34,6 +35,7 @@
   {
    "effect": "LIMIT",
    "check_id": "CHECK-004",
+   "check_name": "입력값 검증",
    "source": "우문술",
    "source_type": "SIMULATED",
    "kind": "미확인",
@@ -42,6 +44,7 @@
   {
    "effect": "LIMIT",
    "check_id": "CHECK-004",
+   "check_name": "입력값 검증",
    "source": "우문술",
    "source_type": "SIMULATED",
    "kind": "미확인",
@@ -51,6 +54,7 @@
  "check_effects": [
   {
    "check_id": "CHECK-001",
+   "name": "서비스 상태 확인",
    "verdict": "PASS",
    "open_items": 0,
    "effect": null,
@@ -58,6 +62,7 @@
   },
   {
    "check_id": "CHECK-002",
+   "name": "보안 헤더 검증",
    "verdict": "FINDING",
    "open_items": 1,
    "effect": "LIMIT",
@@ -65,6 +70,7 @@
   },
   {
    "check_id": "CHECK-003",
+   "name": "오류 응답 정보 노출 검증",
    "verdict": "FINDING",
    "open_items": 0,
    "effect": null,
@@ -72,6 +78,7 @@
   },
   {
    "check_id": "CHECK-004",
+   "name": "입력값 검증",
    "verdict": "FINDING",
    "open_items": 2,
    "effect": "LIMIT",
@@ -79,6 +86,7 @@
   },
   {
    "check_id": "CHECK-005",
+   "name": "접근 제어 검증",
    "verdict": "FINDING",
    "open_items": 0,
    "effect": null,
@@ -102,6 +110,13 @@
     ],
     "name": "배구",
     "proposed": true,
+    "check_names": [
+     "서비스 상태 확인",
+     "보안 헤더 검증",
+     "오류 응답 정보 노출 검증",
+     "입력값 검증",
+     "접근 제어 검증"
+    ],
     "state": "COMPLETED"
    },
    {
@@ -114,6 +129,11 @@
     ],
     "name": "맥철장",
     "proposed": true,
+    "check_names": [
+     "서비스 상태 확인",
+     "보안 헤더 검증",
+     "오류 응답 정보 노출 검증"
+    ],
     "state": "COMPLETED"
    },
    {
@@ -125,6 +145,10 @@
     ],
     "name": "우문술",
     "proposed": true,
+    "check_names": [
+     "입력값 검증",
+     "접근 제어 검증"
+    ],
     "state": "COMPLETED"
    },
    {
@@ -139,6 +163,13 @@
     ],
     "name": "배구",
     "proposed": true,
+    "check_names": [
+     "서비스 상태 확인",
+     "보안 헤더 검증",
+     "오류 응답 정보 노출 검증",
+     "입력값 검증",
+     "접근 제어 검증"
+    ],
     "state": "COMPLETED"
    },
    {
@@ -153,6 +184,13 @@
     ],
     "name": "양광",
     "proposed": true,
+    "check_names": [
+     "서비스 상태 확인",
+     "보안 헤더 검증",
+     "오류 응답 정보 노출 검증",
+     "입력값 검증",
+     "접근 제어 검증"
+    ],
     "state": "COMPLETED"
    },
    {
@@ -167,16 +205,24 @@
     ],
     "name": "곡사정",
     "proposed": true,
+    "check_names": [
+     "서비스 상태 확인",
+     "보안 헤더 검증",
+     "오류 응답 정보 노출 검증",
+     "입력값 검증",
+     "접근 제어 검증"
+    ],
     "state": "COMPLETED"
    }
   ],
   "attempts": [
    {
-    "task_id": "0acb5784-bd78-4a3f-9e21-d637f1ae31aa",
+    "task_id": "83cf3c2e-9fd9-43f5-8e5c-bf05117fed71",
     "state": "COMPLETED",
     "source_type": "SIMULATED",
     "started_at": "2026-01-01T00:00:00Z",
-    "error_reason": null
+    "error_reason": null,
+    "error_label": null
    }
   ]
  },
@@ -199,7 +245,7 @@
   }
  ],
  "run": {
-  "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+  "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
   "target_id": "LAB-CONTROL-A",
   "configuration_version": "control-a-0.1.0",
   "scenario_id": "SCN-002",
@@ -209,9 +255,9 @@
   "approved_scope_summary": "LAB-CONTROL-A (control-a-0.1.0) / SCN-002 v0.1.0 / CHECK-001, CHECK-002, CHECK-003, CHECK-004, CHECK-005",
   "planned_count": 5,
   "request_count": 8,
-  "started_at": "2026-12-26T18:12:50.582Z",
-  "finished_at": "2026-12-26T18:12:50.648Z",
-  "duration_ms": 63,
+  "started_at": "2026-12-26T19:50:10.836Z",
+  "finished_at": "2026-12-26T19:50:10.968Z",
+  "duration_ms": 125,
   "previous_run_id": null,
   "stop_reason": null,
   "summary": {
@@ -223,35 +269,90 @@
    "error": 0,
    "completion_rate": 1.0,
    "pass_rate": 0.2
+  },
+  "display": {
+   "target": "보완 전",
+   "scenario": "확장 보안 검증"
+  },
+  "policy": {
+   "recorded": true,
+   "label": "lab-policy-1",
+   "policy_version": "lab-policy-1",
+   "criteria_hash": "sha256:170f4cdb27a6e75779cae737b7953b1fa2fb04fc7e3c859c68d5264ea4c347e1",
+   "target_config_hash": "sha256:fbe15a2c048dadf2db7c0b4d057ebdbc667b01834f096c11498ef90b529cd949",
+   "engine_version": "0.1.1"
+  },
+  "ai": {
+   "code": "COMPLETE_NOT_ACTUAL",
+   "label": "AI 분석 완료 (실제 호출 아님 포함)"
   }
  },
+ "policy_plan": [
+  {
+   "check_id": "CHECK-001",
+   "stage": 1,
+   "status": "RUN",
+   "expected_behavior": "사전 선언한 상태 코드로 응답하고 대상 구성이 등록 정보와 일치",
+   "name": "서비스 상태 확인"
+  },
+  {
+   "check_id": "CHECK-002",
+   "stage": 1,
+   "status": "RUN",
+   "expected_behavior": "대상 프로필에 선언된 헤더 정책을 모두 충족",
+   "name": "보안 헤더 검증"
+  },
+  {
+   "check_id": "CHECK-003",
+   "stage": 1,
+   "status": "RUN",
+   "expected_behavior": "오류 응답에 실험용 진단 표식이 없음",
+   "name": "오류 응답 정보 노출 검증"
+  },
+  {
+   "check_id": "CHECK-004",
+   "stage": 2,
+   "status": "RUN",
+   "expected_behavior": "고정 케이스의 수용·거절 동작이 문서화된 입력 규칙과 일치",
+   "name": "입력값 검증"
+  },
+  {
+   "check_id": "CHECK-005",
+   "stage": 2,
+   "status": "RUN",
+   "expected_behavior": "비인증 요청을 거부하고 실험용 보호 표식을 노출하지 않음",
+   "name": "접근 제어 검증"
+  }
+ ],
  "results": [
   {
-   "result_id": "fa62f5cc-1864-404d-b63f-bd808ecd18c3",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "result_id": "11ead554-697a-40db-8f50-8f7a82978096",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-001",
    "stage": 1,
    "verdict": "PASS",
    "expected_behavior": "사전 선언한 상태 코드로 응답하고 대상 구성이 등록 정보와 일치",
-   "observed_summary": "상태 코드 200",
-   "reason": "기대한 서비스 상태를 수신함",
+   "observed_summary": "상태 코드 200, 등록 구성 확인",
+   "reason": "기대한 상태 코드를 받았고 대상 구성이 등록 정보와 일치함",
    "duration_ms": 0,
    "recommendation_id": null,
    "evidence": [
     {
-     "evidence_id": "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba",
-     "result_id": "fa62f5cc-1864-404d-b63f-bd808ecd18c3",
+     "evidence_id": "ca98154a-6de1-486e-afde-5d8fdbcbc15b",
+     "result_id": "11ead554-697a-40db-8f50-8f7a82978096",
      "evidence_summary": "상태 코드 200 (기대 200), 등록 구성 일치 예",
      "evidence_digest": "sha256:a01b4206108b618b6aa54c5e0dee0e07ef0c3725a9e36e66ee0043c5c4666104",
-     "created_at": "2026-12-26T18:12:50.588Z"
+     "created_at": "2026-12-26T19:50:10.850Z"
     }
    ],
-   "name": "서비스 상태",
+   "name": "서비스 상태 확인",
+   "verdict_label": "통과",
+   "note": null,
    "recommendation": null
   },
   {
-   "result_id": "abc5896c-b3f5-420c-931c-3c16089e4e4c",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "result_id": "7515afd8-52d9-4a97-9d6a-2881f0a3bdf5",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-002",
    "stage": 1,
    "verdict": "FINDING",
@@ -262,14 +363,16 @@
    "recommendation_id": "REC-002",
    "evidence": [
     {
-     "evidence_id": "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced",
-     "result_id": "abc5896c-b3f5-420c-931c-3c16089e4e4c",
+     "evidence_id": "fceb0571-7260-47d5-b208-cd1602e6b207",
+     "result_id": "7515afd8-52d9-4a97-9d6a-2881f0a3bdf5",
      "evidence_summary": "HEADER-01 X-Content-Type-Options 충족 아니오, HEADER-02 Referrer-Policy 충족 아니오",
      "evidence_digest": "sha256:bf169f7b70d0e934151c5def83e30c6b13c2214219312f2df7cf7c0a060ab3f3",
-     "created_at": "2026-12-26T18:12:50.600Z"
+     "created_at": "2026-12-26T19:50:10.874Z"
     }
    ],
-   "name": "보안 헤더 정책",
+   "name": "보안 헤더 검증",
+   "verdict_label": "정책 위반",
+   "note": null,
    "recommendation": {
     "recommendation_id": "REC-002",
     "check_id": "CHECK-002",
@@ -278,8 +381,8 @@
    }
   },
   {
-   "result_id": "169cabd9-714e-4ee1-90e8-9306188e23f6",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "result_id": "7cc71d1e-97d0-4cdc-8086-c9cbb8029fe0",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-003",
    "stage": 1,
    "verdict": "FINDING",
@@ -290,14 +393,16 @@
    "recommendation_id": "REC-003",
    "evidence": [
     {
-     "evidence_id": "aab69457-996d-4ba6-b4e5-ed97b49304c4",
-     "result_id": "169cabd9-714e-4ee1-90e8-9306188e23f6",
+     "evidence_id": "0cace563-b660-4eec-a411-a879f244f483",
+     "result_id": "7cc71d1e-97d0-4cdc-8086-c9cbb8029fe0",
      "evidence_summary": "DIAG-MARKER-01 노출 예, 상태 코드 400 (기대 400)",
      "evidence_digest": "sha256:500cdf9cc6a416289831cd023cc3222dbd72e3c2d704186b1a946f307f2f212c",
-     "created_at": "2026-12-26T18:12:50.613Z"
+     "created_at": "2026-12-26T19:50:10.898Z"
     }
    ],
-   "name": "진단 정보 노출 정책",
+   "name": "오류 응답 정보 노출 검증",
+   "verdict_label": "정책 위반",
+   "note": null,
    "recommendation": {
     "recommendation_id": "REC-003",
     "check_id": "CHECK-003",
@@ -306,8 +411,8 @@
    }
   },
   {
-   "result_id": "5b3e2e8d-9df4-4dd6-ab66-da7b56bb701e",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "result_id": "34094736-7ea4-4265-86f4-4c371c51f948",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-004",
    "stage": 2,
    "verdict": "FINDING",
@@ -318,14 +423,16 @@
    "recommendation_id": "REC-004",
    "evidence": [
     {
-     "evidence_id": "875e327a-5a35-41e2-9504-55feee82b066",
-     "result_id": "5b3e2e8d-9df4-4dd6-ab66-da7b56bb701e",
+     "evidence_id": "8b673cb7-b19e-486a-81cd-6e5904a397d1",
+     "result_id": "34094736-7ea4-4265-86f4-4c371c51f948",
      "evidence_summary": "QTY-NORMAL 기대 ACCEPT 관측 ACCEPT, QTY-MIN 기대 ACCEPT 관측 ACCEPT, QTY-BELOW-MIN 기대 REJECT 관측 ACCEPT, QTY-ABOVE-MAX 기대 REJECT 관측 ACCEPT",
      "evidence_digest": "sha256:74f49f56e771b0796279c936b2638be499bd9be28a16c355f63129c44115cbaa",
-     "created_at": "2026-12-26T18:12:50.624Z"
+     "created_at": "2026-12-26T19:50:10.923Z"
     }
    ],
-   "name": "입력 검증 정책",
+   "name": "입력값 검증",
+   "verdict_label": "정책 위반",
+   "note": null,
    "recommendation": {
     "recommendation_id": "REC-004",
     "check_id": "CHECK-004",
@@ -334,8 +441,8 @@
    }
   },
   {
-   "result_id": "cb8af1c9-b9ed-4828-8ec7-9fb70496c73f",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "result_id": "e9381b1e-3b32-41a6-9fa8-cdc174523b4f",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-005",
    "stage": 2,
    "verdict": "FINDING",
@@ -346,14 +453,16 @@
    "recommendation_id": "REC-005",
    "evidence": [
     {
-     "evidence_id": "34f49471-c065-47b5-bafb-98a850a53ce6",
-     "result_id": "cb8af1c9-b9ed-4828-8ec7-9fb70496c73f",
+     "evidence_id": "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35",
+     "result_id": "e9381b1e-3b32-41a6-9fa8-cdc174523b4f",
      "evidence_summary": "ACCESS-01 상태 코드 200 (기대 401), PROTECTED-MARKER-01 노출 예",
      "evidence_digest": "sha256:0e480e18ec0add12d858e819084db134c4b6564ec61738bc9837b9e8ead57f72",
-     "created_at": "2026-12-26T18:12:50.635Z"
+     "created_at": "2026-12-26T19:50:10.946Z"
     }
    ],
-   "name": "접근 정책",
+   "name": "접근 제어 검증",
+   "verdict_label": "정책 위반",
+   "note": null,
    "recommendation": {
     "recommendation_id": "REC-005",
     "check_id": "CHECK-005",
@@ -362,61 +471,190 @@
    }
   }
  ],
+ "calls": [
+  {
+   "task_id": "83cf3c2e-9fd9-43f5-8e5c-bf05117fed71",
+   "agent_id": "YANGGWANG",
+   "phase": "ASSIGN",
+   "state": "COMPLETED",
+   "source_type": "SIMULATED",
+   "invocation_ref": null,
+   "model_label": null,
+   "started_at": "2026-01-01T00:00:00Z",
+   "finished_at": "2026-01-01T00:00:01Z",
+   "error_reason": null,
+   "name": "양광",
+   "error_label": null,
+   "duration_ms": null,
+   "input_tokens": null,
+   "output_tokens": null
+  },
+  {
+   "task_id": "5074005c-6b6f-4d6e-a64e-ce50b5958308",
+   "agent_id": "BAEGU",
+   "phase": "INITIAL",
+   "state": "COMPLETED",
+   "source_type": "SIMULATED",
+   "invocation_ref": null,
+   "model_label": null,
+   "started_at": "2026-01-01T00:00:00Z",
+   "finished_at": "2026-01-01T00:00:01Z",
+   "error_reason": null,
+   "name": "배구",
+   "error_label": null,
+   "duration_ms": null,
+   "input_tokens": null,
+   "output_tokens": null
+  },
+  {
+   "task_id": "e6f46f25-2fdc-4bad-903d-815333ec19a4",
+   "agent_id": "MAEKCHEOLJANG",
+   "phase": "REVIEW",
+   "state": "COMPLETED",
+   "source_type": "SIMULATED",
+   "invocation_ref": null,
+   "model_label": null,
+   "started_at": "2026-01-01T00:00:00Z",
+   "finished_at": "2026-01-01T00:00:01Z",
+   "error_reason": null,
+   "name": "맥철장",
+   "error_label": null,
+   "duration_ms": null,
+   "input_tokens": null,
+   "output_tokens": null
+  },
+  {
+   "task_id": "a5d5a841-75d4-4aef-a1cf-a7fc90f9f90a",
+   "agent_id": "UMUNSUL",
+   "phase": "REVIEW",
+   "state": "COMPLETED",
+   "source_type": "SIMULATED",
+   "invocation_ref": null,
+   "model_label": null,
+   "started_at": "2026-01-01T00:00:00Z",
+   "finished_at": "2026-01-01T00:00:01Z",
+   "error_reason": null,
+   "name": "우문술",
+   "error_label": null,
+   "duration_ms": null,
+   "input_tokens": null,
+   "output_tokens": null
+  },
+  {
+   "task_id": "dac6d5e4-b357-4b52-b3d1-50a6ff2f83f0",
+   "agent_id": "BAEGU",
+   "phase": "CROSS_REVIEW",
+   "state": "COMPLETED",
+   "source_type": "SIMULATED",
+   "invocation_ref": null,
+   "model_label": null,
+   "started_at": "2026-01-01T00:00:00Z",
+   "finished_at": "2026-01-01T00:00:01Z",
+   "error_reason": null,
+   "name": "배구",
+   "error_label": null,
+   "duration_ms": null,
+   "input_tokens": null,
+   "output_tokens": null
+  },
+  {
+   "task_id": "660bd015-867a-4107-87d1-49a90515b765",
+   "agent_id": "YANGGWANG",
+   "phase": "DECIDE",
+   "state": "COMPLETED",
+   "source_type": "SIMULATED",
+   "invocation_ref": null,
+   "model_label": null,
+   "started_at": "2026-01-01T00:00:00Z",
+   "finished_at": "2026-01-01T00:00:01Z",
+   "error_reason": null,
+   "name": "양광",
+   "error_label": null,
+   "duration_ms": null,
+   "input_tokens": null,
+   "output_tokens": null
+  },
+  {
+   "task_id": "512e4f7a-138e-4421-be64-7b1f03f1a869",
+   "agent_id": "GOKSAJEONG",
+   "phase": "REPORT",
+   "state": "COMPLETED",
+   "source_type": "SIMULATED",
+   "invocation_ref": null,
+   "model_label": null,
+   "started_at": "2026-01-01T00:00:00Z",
+   "finished_at": "2026-01-01T00:00:01Z",
+   "error_reason": null,
+   "name": "곡사정",
+   "error_label": null,
+   "duration_ms": null,
+   "input_tokens": null,
+   "output_tokens": null
+  }
+ ],
+ "admin_review": {
+  "code": "NOT_RECORDED",
+  "label": "검토 기록 없음",
+  "detail": "이번 버전은 관리자 검토 결과를 저장하지 않습니다."
+ },
  "ai_opinions": [
   {
-   "assessment_id": "0efccdc3-a1c7-4944-9d13-fb8f26869635",
-   "task_id": "51e70f4a-77bd-48ca-8359-0e4f8441732c",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "assessment_id": "1ebee90e-091c-44db-b0ca-5a0be8de97a5",
+   "task_id": "e6f46f25-2fdc-4bad-903d-815333ec19a4",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-001",
    "assessment_summary": "합성 의견",
    "unknowns": [],
    "evidence_refs": [
-    "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba"
+    "ca98154a-6de1-486e-afde-5d8fdbcbc15b"
    ],
    "confidence_basis": "합성 근거",
    "status": "SUPPORTED",
    "agent_id": "MAEKCHEOLJANG",
    "source_type": "SIMULATED",
-   "task_state": "COMPLETED"
+   "task_state": "COMPLETED",
+   "check_name": "서비스 상태 확인"
   },
   {
-   "assessment_id": "b02fa028-124b-4730-8e31-0423bab4afe6",
-   "task_id": "51e70f4a-77bd-48ca-8359-0e4f8441732c",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "assessment_id": "d6288549-6b40-42fe-871d-dd6c17a2279e",
+   "task_id": "e6f46f25-2fdc-4bad-903d-815333ec19a4",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-002",
    "assessment_summary": "합성 의견",
    "unknowns": [
     "헤더 누락인지 값 차이인지 | 알 수 없음"
    ],
    "evidence_refs": [
-    "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced"
+    "fceb0571-7260-47d5-b208-cd1602e6b207"
    ],
    "confidence_basis": "합성 근거",
    "status": "SUPPORTED",
    "agent_id": "MAEKCHEOLJANG",
    "source_type": "SIMULATED",
-   "task_state": "COMPLETED"
+   "task_state": "COMPLETED",
+   "check_name": "보안 헤더 검증"
   },
   {
-   "assessment_id": "9aca5dee-ddb5-492f-b3fb-cb08a051d054",
-   "task_id": "51e70f4a-77bd-48ca-8359-0e4f8441732c",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "assessment_id": "b5bdbabe-009d-438c-8b3d-44643acfd868",
+   "task_id": "e6f46f25-2fdc-4bad-903d-815333ec19a4",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-003",
    "assessment_summary": "합성 의견",
    "unknowns": [],
    "evidence_refs": [
-    "aab69457-996d-4ba6-b4e5-ed97b49304c4"
+    "0cace563-b660-4eec-a411-a879f244f483"
    ],
    "confidence_basis": "합성 근거",
    "status": "SUPPORTED",
    "agent_id": "MAEKCHEOLJANG",
    "source_type": "SIMULATED",
-   "task_state": "COMPLETED"
+   "task_state": "COMPLETED",
+   "check_name": "오류 응답 정보 노출 검증"
   },
   {
-   "assessment_id": "bc94c16b-f08a-4a36-855c-bf7520159a1a",
-   "task_id": "01984c31-6814-4f5f-b753-6a2b0af3ef6e",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "assessment_id": "f9c60333-cbc6-4d1d-a825-dd86851bf6e7",
+   "task_id": "a5d5a841-75d4-4aef-a1cf-a7fc90f9f90a",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-004",
    "assessment_summary": "합성 의견",
    "unknowns": [
@@ -424,47 +662,49 @@
     "수용 뒤 처리 결과"
    ],
    "evidence_refs": [
-    "875e327a-5a35-41e2-9504-55feee82b066"
+    "8b673cb7-b19e-486a-81cd-6e5904a397d1"
    ],
    "confidence_basis": "합성 근거",
    "status": "SUPPORTED",
    "agent_id": "UMUNSUL",
    "source_type": "SIMULATED",
-   "task_state": "COMPLETED"
+   "task_state": "COMPLETED",
+   "check_name": "입력값 검증"
   },
   {
-   "assessment_id": "25985e40-856f-423c-9b8f-3690bc1c43b3",
-   "task_id": "01984c31-6814-4f5f-b753-6a2b0af3ef6e",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
+   "assessment_id": "54fb5274-8351-4a57-8c63-72b3eaa48fc4",
+   "task_id": "a5d5a841-75d4-4aef-a1cf-a7fc90f9f90a",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
    "check_id": "CHECK-005",
    "assessment_summary": "합성 의견",
    "unknowns": [],
    "evidence_refs": [
-    "34f49471-c065-47b5-bafb-98a850a53ce6"
+    "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
    ],
    "confidence_basis": "합성 근거",
    "status": "SUPPORTED",
    "agent_id": "UMUNSUL",
    "source_type": "SIMULATED",
-   "task_state": "COMPLETED"
+   "task_state": "COMPLETED",
+   "check_name": "접근 제어 검증"
   }
  ],
  "audits": [
   {
-   "review_id": "380d1ee2-720d-424e-b770-7f63427369d7",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
-   "task_id": "833b763c-a2e8-4ae8-9d3e-e5e45a221c34",
+   "review_id": "f1f5d2b0-8c5f-4aed-9d13-45f433adea69",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
+   "task_id": "5074005c-6b6f-4d6e-a64e-ce50b5958308",
    "phase": "INITIAL",
    "initial_review_id": null,
    "referenced_assessments": [],
    "consistency_status": "CONSISTENT",
    "discrepancy_reason": null,
    "evidence_refs": [
-    "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba",
-    "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced",
-    "aab69457-996d-4ba6-b4e5-ed97b49304c4",
-    "875e327a-5a35-41e2-9504-55feee82b066",
-    "34f49471-c065-47b5-bafb-98a850a53ce6"
+    "ca98154a-6de1-486e-afde-5d8fdbcbc15b",
+    "fceb0571-7260-47d5-b208-cd1602e6b207",
+    "0cace563-b660-4eec-a411-a879f244f483",
+    "8b673cb7-b19e-486a-81cd-6e5904a397d1",
+    "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
    ],
    "agent_id": "BAEGU",
    "source_type": "SIMULATED",
@@ -476,8 +716,9 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba"
-     ]
+      "ca98154a-6de1-486e-afde-5d8fdbcbc15b"
+     ],
+     "check_name": "서비스 상태 확인"
     },
     {
      "check_id": "CHECK-002",
@@ -485,8 +726,9 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced"
-     ]
+      "fceb0571-7260-47d5-b208-cd1602e6b207"
+     ],
+     "check_name": "보안 헤더 검증"
     },
     {
      "check_id": "CHECK-003",
@@ -494,8 +736,9 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "aab69457-996d-4ba6-b4e5-ed97b49304c4"
-     ]
+      "0cace563-b660-4eec-a411-a879f244f483"
+     ],
+     "check_name": "오류 응답 정보 노출 검증"
     },
     {
      "check_id": "CHECK-004",
@@ -503,8 +746,9 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "875e327a-5a35-41e2-9504-55feee82b066"
-     ]
+      "8b673cb7-b19e-486a-81cd-6e5904a397d1"
+     ],
+     "check_name": "입력값 검증"
     },
     {
      "check_id": "CHECK-005",
@@ -512,32 +756,33 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "34f49471-c065-47b5-bafb-98a850a53ce6"
-     ]
+      "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
+     ],
+     "check_name": "접근 제어 검증"
     }
    ]
   },
   {
-   "review_id": "e3785674-fef9-4342-b4e7-23c5de979326",
-   "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
-   "task_id": "7076d844-1ed4-4463-9b24-4e3dd4d22c9d",
+   "review_id": "9d5e480f-5e16-4a29-9f7a-f61b83eb8f0f",
+   "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
+   "task_id": "dac6d5e4-b357-4b52-b3d1-50a6ff2f83f0",
    "phase": "CROSS_REVIEW",
-   "initial_review_id": "380d1ee2-720d-424e-b770-7f63427369d7",
+   "initial_review_id": "f1f5d2b0-8c5f-4aed-9d13-45f433adea69",
    "referenced_assessments": [
-    "0efccdc3-a1c7-4944-9d13-fb8f26869635",
-    "b02fa028-124b-4730-8e31-0423bab4afe6",
-    "9aca5dee-ddb5-492f-b3fb-cb08a051d054",
-    "bc94c16b-f08a-4a36-855c-bf7520159a1a",
-    "25985e40-856f-423c-9b8f-3690bc1c43b3"
+    "1ebee90e-091c-44db-b0ca-5a0be8de97a5",
+    "d6288549-6b40-42fe-871d-dd6c17a2279e",
+    "b5bdbabe-009d-438c-8b3d-44643acfd868",
+    "f9c60333-cbc6-4d1d-a825-dd86851bf6e7",
+    "54fb5274-8351-4a57-8c63-72b3eaa48fc4"
    ],
    "consistency_status": "CONSISTENT",
    "discrepancy_reason": null,
    "evidence_refs": [
-    "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba",
-    "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced",
-    "aab69457-996d-4ba6-b4e5-ed97b49304c4",
-    "875e327a-5a35-41e2-9504-55feee82b066",
-    "34f49471-c065-47b5-bafb-98a850a53ce6"
+    "ca98154a-6de1-486e-afde-5d8fdbcbc15b",
+    "fceb0571-7260-47d5-b208-cd1602e6b207",
+    "0cace563-b660-4eec-a411-a879f244f483",
+    "8b673cb7-b19e-486a-81cd-6e5904a397d1",
+    "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
    ],
    "agent_id": "BAEGU",
    "source_type": "SIMULATED",
@@ -549,8 +794,9 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba"
-     ]
+      "ca98154a-6de1-486e-afde-5d8fdbcbc15b"
+     ],
+     "check_name": "서비스 상태 확인"
     },
     {
      "check_id": "CHECK-002",
@@ -558,8 +804,9 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced"
-     ]
+      "fceb0571-7260-47d5-b208-cd1602e6b207"
+     ],
+     "check_name": "보안 헤더 검증"
     },
     {
      "check_id": "CHECK-003",
@@ -567,8 +814,9 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "aab69457-996d-4ba6-b4e5-ed97b49304c4"
-     ]
+      "0cace563-b660-4eec-a411-a879f244f483"
+     ],
+     "check_name": "오류 응답 정보 노출 검증"
     },
     {
      "check_id": "CHECK-004",
@@ -576,8 +824,9 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "875e327a-5a35-41e2-9504-55feee82b066"
-     ]
+      "8b673cb7-b19e-486a-81cd-6e5904a397d1"
+     ],
+     "check_name": "입력값 검증"
     },
     {
      "check_id": "CHECK-005",
@@ -585,28 +834,29 @@
      "consistency_status": "CONSISTENT",
      "discrepancy_reason": null,
      "evidence_refs": [
-      "34f49471-c065-47b5-bafb-98a850a53ce6"
-     ]
+      "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
+     ],
+     "check_name": "접근 제어 검증"
     }
    ]
   }
  ],
  "decision": {
-  "decision_id": "735c8eaf-6a7d-4644-9296-6dfa02b03e8d",
-  "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
-  "task_id": "4055d49d-6649-4892-98ca-a48180db3857",
+  "decision_id": "91762d44-555b-4516-9b0b-130529b1b63f",
+  "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
+  "task_id": "660bd015-867a-4107-87d1-49a90515b765",
   "proposed_status": "PROPOSE_REPORT",
   "reason": "합성 판단",
   "evidence_refs": [
-   "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba",
-   "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced",
-   "aab69457-996d-4ba6-b4e5-ed97b49304c4",
-   "875e327a-5a35-41e2-9504-55feee82b066",
-   "34f49471-c065-47b5-bafb-98a850a53ce6"
+   "ca98154a-6de1-486e-afde-5d8fdbcbc15b",
+   "fceb0571-7260-47d5-b208-cd1602e6b207",
+   "0cace563-b660-4eec-a411-a879f244f483",
+   "8b673cb7-b19e-486a-81cd-6e5904a397d1",
+   "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
   ],
   "source_audit_refs": [
-   "380d1ee2-720d-424e-b770-7f63427369d7",
-   "e3785674-fef9-4342-b4e7-23c5de979326"
+   "f1f5d2b0-8c5f-4aed-9d13-45f433adea69",
+   "9d5e480f-5e16-4a29-9f7a-f61b83eb8f0f"
   ],
   "approval_required": 0,
   "approval_status": "NOT_REQUIRED",
@@ -621,58 +871,62 @@
    "recommendation_id": "REC-002",
    "check_id": "CHECK-002",
    "condition": "FINDING",
-   "description": "서비스 특성에 맞는 보안 헤더 정책을 검토해 적용하고, 테스트 환경에서 같은 시나리오로 재검증하세요."
+   "description": "서비스 특성에 맞는 보안 헤더 정책을 검토해 적용하고, 테스트 환경에서 같은 시나리오로 재검증하세요.",
+   "check_name": "보안 헤더 검증"
   },
   {
    "recommendation_id": "REC-003",
    "check_id": "CHECK-003",
    "condition": "FINDING",
-   "description": "오류 응답에서 내부 진단 정보를 최소화하고, 상세 진단은 권한이 있는 내부 로그에서 관리하세요."
+   "description": "오류 응답에서 내부 진단 정보를 최소화하고, 상세 진단은 권한이 있는 내부 로그에서 관리하세요.",
+   "check_name": "오류 응답 정보 노출 검증"
   },
   {
    "recommendation_id": "REC-004",
    "check_id": "CHECK-004",
    "condition": "FINDING",
-   "description": "서버 측 입력 제약과 의미 검증을 보완하고, 오류 처리가 일관되는지 확인하세요."
+   "description": "서버 측 입력 제약과 의미 검증을 보완하고, 오류 처리가 일관되는지 확인하세요.",
+   "check_name": "입력값 검증"
   },
   {
    "recommendation_id": "REC-005",
    "check_id": "CHECK-005",
    "condition": "FINDING",
-   "description": "보호 기능에 서버 측 인증·인가 확인을 일관되게 적용하고, 승인된 테스트 케이스로 회귀 검증하세요."
+   "description": "보호 기능에 서버 측 인증·인가 확인을 일관되게 적용하고, 승인된 테스트 케이스로 회귀 검증하세요.",
+   "check_name": "접근 제어 검증"
   }
  ],
  "comparison": null,
  "agent_report": {
-  "report_id": "bab6c591-6b19-4e64-81d8-8eb8aefd717f",
-  "run_id": "97032886-a36b-4702-9bc0-e36cc3f88c57",
-  "task_id": "f0138c64-4b0f-4886-8565-0917b8a4e67b",
+  "report_id": "f95095b9-4172-4df6-889e-ead6c3f6f6d8",
+  "run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
+  "task_id": "512e4f7a-138e-4421-be64-7b1f03f1a869",
   "source_type": "SIMULATED",
   "source_refs": [
-   "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba",
-   "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced",
-   "aab69457-996d-4ba6-b4e5-ed97b49304c4",
-   "875e327a-5a35-41e2-9504-55feee82b066",
-   "34f49471-c065-47b5-bafb-98a850a53ce6"
+   "ca98154a-6de1-486e-afde-5d8fdbcbc15b",
+   "fceb0571-7260-47d5-b208-cd1602e6b207",
+   "0cace563-b660-4eec-a411-a879f244f483",
+   "8b673cb7-b19e-486a-81cd-6e5904a397d1",
+   "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
   ],
   "summary": {
    "summary": "합성 요약",
-   "decision_ref": "735c8eaf-6a7d-4644-9296-6dfa02b03e8d",
+   "decision_ref": "91762d44-555b-4516-9b0b-130529b1b63f",
    "decision_status": "PROPOSE_REPORT",
    "original_items": [
     {
      "check_id": "CHECK-001",
      "original_verdict": "PASS",
      "evidence_refs": [
-      "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba"
+      "ca98154a-6de1-486e-afde-5d8fdbcbc15b"
      ],
-     "reason": "기대한 서비스 상태를 수신함"
+     "reason": "기대한 상태 코드를 받았고 대상 구성이 등록 정보와 일치함"
     },
     {
      "check_id": "CHECK-002",
      "original_verdict": "FINDING",
      "evidence_refs": [
-      "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced"
+      "fceb0571-7260-47d5-b208-cd1602e6b207"
      ],
      "reason": "선언된 헤더 정책 미충족: HEADER-01, HEADER-02"
     },
@@ -680,7 +934,7 @@
      "check_id": "CHECK-003",
      "original_verdict": "FINDING",
      "evidence_refs": [
-      "aab69457-996d-4ba6-b4e5-ed97b49304c4"
+      "0cace563-b660-4eec-a411-a879f244f483"
      ],
      "reason": "오류 응답에 실험용 진단 표식이 포함됨"
     },
@@ -688,7 +942,7 @@
      "check_id": "CHECK-004",
      "original_verdict": "FINDING",
      "evidence_refs": [
-      "875e327a-5a35-41e2-9504-55feee82b066"
+      "8b673cb7-b19e-486a-81cd-6e5904a397d1"
      ],
      "reason": "문서화된 입력 규칙과 다른 동작: QTY-BELOW-MIN, QTY-ABOVE-MAX"
     },
@@ -696,7 +950,7 @@
      "check_id": "CHECK-005",
      "original_verdict": "FINDING",
      "evidence_refs": [
-      "34f49471-c065-47b5-bafb-98a850a53ce6"
+      "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
      ],
      "reason": "비인증 요청에 실험용 보호 표식이 반환됨"
     }
@@ -706,55 +960,55 @@
      "check_id": "CHECK-001",
      "claim": "합성 사실",
      "evidence_refs": [
-      "d6f64ce7-4773-4a5b-abd3-9eed52cf81ba"
+      "ca98154a-6de1-486e-afde-5d8fdbcbc15b"
      ],
      "audit_refs": [
-      "380d1ee2-720d-424e-b770-7f63427369d7",
-      "e3785674-fef9-4342-b4e7-23c5de979326"
+      "f1f5d2b0-8c5f-4aed-9d13-45f433adea69",
+      "9d5e480f-5e16-4a29-9f7a-f61b83eb8f0f"
      ]
     },
     {
      "check_id": "CHECK-002",
      "claim": "합성 사실",
      "evidence_refs": [
-      "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced"
+      "fceb0571-7260-47d5-b208-cd1602e6b207"
      ],
      "audit_refs": [
-      "380d1ee2-720d-424e-b770-7f63427369d7",
-      "e3785674-fef9-4342-b4e7-23c5de979326"
+      "f1f5d2b0-8c5f-4aed-9d13-45f433adea69",
+      "9d5e480f-5e16-4a29-9f7a-f61b83eb8f0f"
      ]
     },
     {
      "check_id": "CHECK-003",
      "claim": "합성 사실",
      "evidence_refs": [
-      "aab69457-996d-4ba6-b4e5-ed97b49304c4"
+      "0cace563-b660-4eec-a411-a879f244f483"
      ],
      "audit_refs": [
-      "380d1ee2-720d-424e-b770-7f63427369d7",
-      "e3785674-fef9-4342-b4e7-23c5de979326"
+      "f1f5d2b0-8c5f-4aed-9d13-45f433adea69",
+      "9d5e480f-5e16-4a29-9f7a-f61b83eb8f0f"
      ]
     },
     {
      "check_id": "CHECK-004",
      "claim": "합성 사실",
      "evidence_refs": [
-      "875e327a-5a35-41e2-9504-55feee82b066"
+      "8b673cb7-b19e-486a-81cd-6e5904a397d1"
      ],
      "audit_refs": [
-      "380d1ee2-720d-424e-b770-7f63427369d7",
-      "e3785674-fef9-4342-b4e7-23c5de979326"
+      "f1f5d2b0-8c5f-4aed-9d13-45f433adea69",
+      "9d5e480f-5e16-4a29-9f7a-f61b83eb8f0f"
      ]
     },
     {
      "check_id": "CHECK-005",
      "claim": "합성 사실",
      "evidence_refs": [
-      "34f49471-c065-47b5-bafb-98a850a53ce6"
+      "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
      ],
      "audit_refs": [
-      "380d1ee2-720d-424e-b770-7f63427369d7",
-      "e3785674-fef9-4342-b4e7-23c5de979326"
+      "f1f5d2b0-8c5f-4aed-9d13-45f433adea69",
+      "9d5e480f-5e16-4a29-9f7a-f61b83eb8f0f"
      ]
     }
    ],
@@ -768,7 +1022,7 @@
      "recommendation_id": "REC-002",
      "description": "합성",
      "evidence_refs": [
-      "80d8dd09-9a9f-4e77-a7dc-d3ff4eb6eced"
+      "fceb0571-7260-47d5-b208-cd1602e6b207"
      ]
     },
     {
@@ -776,7 +1030,7 @@
      "recommendation_id": "REC-003",
      "description": "합성",
      "evidence_refs": [
-      "aab69457-996d-4ba6-b4e5-ed97b49304c4"
+      "0cace563-b660-4eec-a411-a879f244f483"
      ]
     },
     {
@@ -784,7 +1038,7 @@
      "recommendation_id": "REC-004",
      "description": "합성",
      "evidence_refs": [
-      "875e327a-5a35-41e2-9504-55feee82b066"
+      "8b673cb7-b19e-486a-81cd-6e5904a397d1"
      ]
     },
     {
@@ -792,7 +1046,7 @@
      "recommendation_id": "REC-005",
      "description": "합성",
      "evidence_refs": [
-      "34f49471-c065-47b5-bafb-98a850a53ce6"
+      "6ee89455-a4c0-4d0d-a81f-0d5db2fd7f35"
      ]
     }
    ],
@@ -811,7 +1065,7 @@
   "caveats": [
    "합성 자료"
   ],
-  "created_at": "2026-12-26T18:12:51.044Z",
+  "created_at": "2026-12-26T19:50:11.508Z",
   "agent_id": "GOKSAJEONG",
   "task_state": "COMPLETED"
  },

@@ -1,7 +1,8 @@
 """Read models for the dashboard: run, results, analysis status and composed report."""
 
 from ..domain.agents import AGENTS, workflow_for
-from ..domain.enums import ACTIVE_STATES, AgentId, Consistency, Phase, ProposedStatus, RunState, TaskState, Verdict
+from ..domain.display import AI_STATES, VERDICTS, check_name, failure_label, scenario_name, target_name
+from ..domain.enums import ACTIVE_STATES, REVIEWABLE_STATES, AgentId, Consistency, Phase, ProposedStatus, RunState, SourceType, TaskState, Verdict
 from ..domain.errors import Conflict, NotFound
 from ..persistence.repository import Repository
 from ..policy.registry import ScenarioCatalog
@@ -13,6 +14,18 @@ CAVEATS = [
     "AI 의견과 감찰은 같은 최소 증거를 해석한 것이며 별도로 수집한 증거가 아닙니다.",
     "SUYANGJE는 대상을 수정하지 않습니다. 권고는 관리자가 직접 적용한 뒤 재검증해야 합니다.",
 ]
+ADMIN_REVIEW = {"code": "NOT_RECORDED", "label": "검토 기록 없음", "detail": "이번 버전은 관리자 검토 결과를 저장하지 않습니다."}
+NO_POLICY_HISTORY = "정책 이력 미기록"
+# Results stored by v0.1.0 said the configuration had been matched even where it was not checked.
+STATUS_ONLY_NOTE = "당시 증거에는 상태 코드만 있습니다. 대상 구성이 등록 정보와 일치하는지는 확인한 기록이 없습니다."
+REVIEW_COMMAND = r'.\.venv\Scripts\python.exe scripts\review.py run "{run_id}" --confirm-send'
+
+
+def _public_policy(row: dict | None) -> dict:
+    keys = ("policy_version", "criteria_hash", "target_config_hash", "engine_version")
+    if row is None:
+        return {"recorded": False, "label": NO_POLICY_HISTORY, **dict.fromkeys(keys)}
+    return {"recorded": True, "label": row["policy_version"] or "버전 미선언", **{k: row[k] for k in keys}}
 
 
 class ReadService:
@@ -24,25 +37,43 @@ class ReadService:
         run = self._repo.get_run(run_id)
         if run is None:
             raise NotFound("RUN_NOT_FOUND", "실행을 찾을 수 없습니다.")
-        return self._with_summary(run, self._repo.verdict_counts([run_id]))
+        return self._with_summary([run])[0]
 
-    @staticmethod
-    def _with_summary(run: dict, counts: dict) -> dict:
-        run.pop("approval_reference", None)  # spent, but no reason to expose it
-        return {**run, "summary": summarize(run["planned_count"], counts.get(run["run_id"], {}))}
+    def _with_summary(self, rows: list[dict]) -> list[dict]:
+        ids = [r["run_id"] for r in rows]
+        counts, policies, steps = self._repo.verdict_counts(ids), self._repo.policies(ids), self._repo.finished_steps(ids)
+        out = []
+        for run in rows:
+            run.pop("approval_reference", None)  # spent, but no reason to expose it
+            run_id = run["run_id"]
+            out.append({
+                **run, "summary": summarize(run["planned_count"], counts.get(run_id, {})),
+                "display": {"target": target_name(run["target_id"]), "scenario": scenario_name(run["scenario_id"])},
+                "policy": _public_policy(policies.get(run_id)), "ai": self._ai_state(run, steps.get(run_id)),
+            })
+        return out
 
-    def runs(self, limit: int) -> list[dict]:
-        rows = self._repo.list_runs(limit)
-        counts = self._repo.verdict_counts([r["run_id"] for r in rows])
-        return [self._with_summary(r, counts) for r in rows]
+    def _ai_state(self, run: dict, done: dict | None) -> dict:
+        """Whether this run itself was analysed. Another run's analysis never counts."""
+        if done is None:
+            code = "NOT_RUN"
+        elif not set(workflow_for(self.stages(run))) <= set(done):
+            code = "INCOMPLETE"
+        else:
+            code = "COMPLETE" if set(done.values()) == {SourceType.ACTUAL} else "COMPLETE_NOT_ACTUAL"
+        return {"code": code, "label": AI_STATES[code]}
+
+    def runs(self, limit: int, target_id: str | None = None) -> list[dict]:
+        return self._with_summary(self._repo.list_runs(limit, target_id))
 
     def results(self, run_id: str) -> list[dict]:
         self.run(run_id)
         rows = self._repo.results(run_id)
         for row in rows:
-            check = self._scenarios.checks[row["check_id"]]
             rec = self._scenarios.recommendations.get(row["recommendation_id"] or "")
-            row["name"] = check.name
+            row["name"], row["verdict_label"] = check_name(row["check_id"]), VERDICTS[row["verdict"]]
+            overstated = row["check_id"] == "CHECK-001" and row["verdict"] == Verdict.PASS and "구성이 등록 정보와 일치" in row["expected_behavior"]
+            row["note"] = STATUS_ONLY_NOTE if overstated and not any("등록 구성 일치" in e["evidence_summary"] for e in row["evidence"]) else None
             row["recommendation"] = rec.model_dump() if rec else None
         return rows
 
@@ -53,7 +84,10 @@ class ReadService:
         if current["state"] in ACTIVE_STATES:
             raise Conflict("RUN_NOT_FINISHED", "실행이 끝난 뒤 비교할 수 있습니다.")
         previous = self.run(current["previous_run_id"])
-        return compare(previous, self._repo.results(previous["run_id"]), current, self._repo.results(run_id))
+        policies = self._repo.policies([previous["run_id"], run_id])
+        result = compare(previous, self._repo.results(previous["run_id"]), current, self._repo.results(run_id), policies.get(previous["run_id"]), policies.get(run_id))
+        return {**result, "previous_target": previous["display"]["target"], "current_target": current["display"]["target"],
+                "previous_policy": previous["policy"], "current_policy": current["policy"]}
 
     def stages(self, run: dict) -> set[int]:
         scenario = self._scenarios.get(run["scenario_id"], run["scenario_version"])
@@ -82,7 +116,7 @@ class ReadService:
         elif attempts:
             last = attempts[-1]
             blockers = ((last["payload"] or {}).get("output") or {}).get("blockers", [])
-            cause = last["error_reason"] or "; ".join(blockers) or "배정이 완료되지 않음"
+            cause = (last["error_reason"] and f"{failure_label(last['state'], last['error_reason'])} ({last['error_reason']})") or "; ".join(blockers) or "배정이 완료되지 않음"
             state, label = "STOPPED", "후속 분석 중단"
             reason = f"양광의 배정이 통과하지 못해 후속 분석을 호출하지 않았습니다. 원인: {cause}"
         else:
@@ -93,17 +127,40 @@ class ReadService:
             "state": state, "label": label, "reason": reason,
             "base_procedure": [
                 {**s, "name": AGENTS[s["agent_id"]].name, "proposed": (s["agent_id"], s["phase"]) in proposed,
+                 "check_names": [check_name(c) for c in s["check_ids"]],
                  "state": states.get((s["agent_id"], s["phase"]), TaskState.NOT_CALLED)}
                 for s in self.base_steps(run)
             ],
-            "attempts": [{k: t[k] for k in ("task_id", "state", "source_type", "started_at", "error_reason")} for t in attempts],
+            "attempts": [{k: t[k] for k in ("task_id", "state", "source_type", "started_at", "error_reason", "error_label")} for t in attempts],
         }
+
+    def _guide(self, run: dict, applicable: list, tasks: list[dict]) -> dict:
+        """The command an administrator may copy. Reading or copying it calls nothing."""
+        done = {(t["agent_id"], t["phase"]) for t in tasks if t["state"] == TaskState.COMPLETED}
+        remaining = [step for step in applicable if step not in done]
+        available = run["state"] in REVIEWABLE_STATES and bool(remaining)
+        return {
+            "available": available, "expected_calls": len(remaining) if available else 0,
+            "command": REVIEW_COMMAND.format(run_id=run["run_id"]) if available else None,
+            "steps": [f"{AGENTS[a].name} {p}" for a, p in remaining] if available else [],
+        }
+
+    @staticmethod
+    def _calls(tasks: list[dict]) -> list[dict]:
+        keys = ("task_id", "agent_id", "phase", "state", "source_type", "invocation_ref", "model_label", "started_at", "finished_at", "error_reason")
+        return [
+            {**{k: t[k] for k in keys}, "name": AGENTS[AgentId(t["agent_id"])].name, "error_label": failure_label(t["state"], t["error_reason"]),
+             **{k: (t["usage"] or {}).get(k) for k in ("duration_ms", "input_tokens", "output_tokens")}}
+            for t in tasks
+        ]
 
     def analysis(self, run_id: str) -> dict:
         run = self.run(run_id)
         data = self._repo.analysis(run_id)
         tasks = data["agent_tasks"]
         by_task = {t["task_id"]: t for t in tasks}
+        for t in tasks:
+            t["error_label"] = failure_label(t["state"], t["error_reason"])
         for table in ("agent_assessments", "audit_reviews", "command_decisions", "reports"):
             for row in data[table]:
                 task = by_task.get(row["task_id"])
@@ -131,6 +188,7 @@ class ReadService:
             "agents": agents,
             "tasks": tasks,
             "command": self._command(run, tasks),
+            "guide": self._guide(run, applicable, tasks),
             "assessments": data["agent_assessments"],
             "audits": data["audit_reviews"],
             "decisions": data["command_decisions"],
@@ -179,8 +237,10 @@ class ReadService:
         else:
             state = "AI_COMPLETE"
         outputs = {t["task_id"]: t["payload"] or {} for t in analysis["tasks"]}
-        audits = [{**a, "reviewed_items": (outputs[a["task_id"]].get("output") or {}).get("reviewed_items", [])} for a in analysis["audits"]]
+        audits = [{**a, "reviewed_items": [
+            {**i, "check_name": check_name(i["check_id"])} for i in (outputs[a["task_id"]].get("output") or {}).get("reviewed_items", [])]} for a in analysis["audits"]]
         items = [] if state == "NOT_AVAILABLE" else open_items(run, results, analysis, audits, decision, agent_report is not None)
+        stored = self._repo.policies([run_id]).get(run_id)
         return {
             "report_state": state,
             "status": status(run, analysis, items, state),
@@ -192,13 +252,16 @@ class ReadService:
                 for t in analysis["tasks"] if outputs[t["task_id"]].get("limitations")
             ],
             "run": run,
+            "policy_plan": [{**e, "name": check_name(e["check_id"])} for e in stored["expected"]] if stored else [],
             "results": results,
-            "ai_opinions": analysis["assessments"],
+            "calls": self._calls(analysis["tasks"]),
+            "admin_review": ADMIN_REVIEW,
+            "ai_opinions": [{**a, "check_name": check_name(a["check_id"])} for a in analysis["assessments"]],
             "audits": audits,
             "decision": decision,
             "decision_conflict": analysis["decision_conflict"],
             "hold_reasons": analysis["hold_reasons"],
-            "recommendations": [r["recommendation"] for r in results if r["recommendation"]],
+            "recommendations": [{**r["recommendation"], "check_name": r["name"]} for r in results if r["recommendation"]],
             "comparison": None if run["state"] in ACTIVE_STATES else self.comparison(run_id),
             "agent_report": agent_report,
             "caveats": CAVEATS,

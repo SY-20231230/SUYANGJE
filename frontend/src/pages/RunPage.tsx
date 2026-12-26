@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, api } from "../api/client";
 import { useApi } from "../api/useApi";
+import { GuidePanel } from "../components/CopyCommand";
 import { ComparisonTable } from "../components/ComparisonTable";
 import { AUDIT, OPINION, PHASE, RUN_STATE, SOURCE, VERDICT, duration, isActive, kst, stopReason } from "../components/format";
 import { Badge, Empty, ErrorNotice, Loading, Notice, Panel, RunFigures, RunTabs, VerdictBar } from "../components/ui";
@@ -15,7 +16,7 @@ function ResultCard({ result: r, analysis }: { result: Result; analysis: Analysi
   });
   return (
     <article className="result">
-      <header><code>{r.check_id}</code><h3>{r.name}</h3><small>LEVEL {r.stage}</small><span className="push">{duration(r.duration_ms)}</span><Badge of={VERDICT[r.verdict]} code={r.verdict} /></header>
+      <header><h3>{r.name}</h3><small>{r.check_id}, LEVEL {r.stage}</small><span className="push">{duration(r.duration_ms)}</span><Badge of={VERDICT[r.verdict]} code={r.verdict} /></header>
       <div className="columns">
         <section>
           <h4>프로그램 원본 판정</h4>
@@ -23,6 +24,7 @@ function ResultCard({ result: r, analysis }: { result: Result; analysis: Analysi
             <dt>기대</dt><dd>{r.expected_behavior}</dd>
             <dt>관측</dt><dd>{r.observed_summary}</dd>
             <dt>이유</dt><dd>{r.reason}</dd>
+            {r.note && <><dt>주의</dt><dd>{r.note}</dd></>}
             {r.evidence.map((e) => <div key={e.evidence_id} className="contents"><dt>증거</dt><dd>{e.evidence_summary}<br /><code className="dim">{e.evidence_id}</code></dd></div>)}
             {r.recommendation && <><dt>권고</dt><dd><code>{r.recommendation.recommendation_id}</code> {r.recommendation.description}</dd></>}
           </dl>
@@ -78,18 +80,20 @@ export function RunPage() {
   return (
     <>
       <div className="page-head">
-        <h1>{run.target_id} <small>{run.scenario_id}</small></h1>
+        <h1>{run.display.target} <small>{run.display.scenario}</small></h1>
         {active ? <button className="button danger" onClick={cancel} disabled={cancelling}>{cancelling ? "중지 중" : "실행 중지"}</button>
           : run.state !== "REJECTED" && <Link className="button" to={`/execute?previous=${run.run_id}`}>재검증</Link>}
       </div>
       <RunTabs runId={runId} active="detail" />
       <ErrorNotice error={view.error ?? cancelError} />
       <Panel title="실행 요약" aside={<Badge of={RUN_STATE[run.state]} code={run.state} />}>
-        <p className="lead"><code>{run.run_id}</code> <span className="dim">{kst(run.started_at)} 시작, 구성 {run.configuration_version}, 카탈로그 v{run.catalog_version}</span></p>
+        <p className="lead"><code>{run.run_id}</code> <span className="dim">{kst(run.started_at)} 시작, 구성 {run.configuration_version}, {run.policy.recorded ? `정책 ${run.policy.label}` : run.policy.label}</span></p>
+        <p className="dim">내부 식별자 {run.target_id}, {run.scenario_id} v{run.scenario_version}, 카탈로그 v{run.catalog_version}</p>
         {run.stop_reason && <Notice tone="warn">{stopReason(run.stop_reason)} <code>{run.stop_reason}</code></Notice>}
         <RunFigures run={run} />
         <VerdictBar summary={run.summary} />
       </Panel>
+      {analysis && <GuidePanel guide={analysis.guide} runId={runId} started={analysis.tasks.length > 0} />}
       {comparison.data && <Panel title="이전 실행과 비교" aside={<Link to={`/runs/${comparison.data.previous_run_id}`}>이전 실행 보기</Link>}><ComparisonTable comparison={comparison.data} /></Panel>}
       <Panel title="항목별 결과" aside={active ? <span className="dim">{results.length} / {run.planned_count} 기록됨</span> : undefined}>
         {results.length === 0 ? <Empty>{active ? "첫 항목을 점검하고 있습니다." : "점검한 항목이 없습니다."}</Empty> : results.map((r) => <ResultCard key={r.result_id} result={r} analysis={analysis} />)}

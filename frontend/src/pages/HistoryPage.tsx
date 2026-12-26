@@ -8,13 +8,14 @@ export function HistoryPage() {
   const runs = useApi("runs", api.runs);
   const [target, setTarget] = useState("");
   const shown = runs.data?.filter((r) => !target || r.target_id === target);
+  const names = [...new Map(runs.data?.map((r) => [r.target_id, r.display.target])).entries()].sort();
   return (
     <>
       <div className="page-head"><h1>검증 이력</h1></div>
       <ErrorNotice error={runs.error} />
       <Panel title="실행 기록" aside={
         <label>대상 <select value={target} onChange={(e) => setTarget(e.target.value)}>
-          <option value="">전체</option>{["LAB-JUICE", "LAB-CONTROL-A", "LAB-CONTROL-B"].map((t) => <option key={t}>{t}</option>)}
+          <option value="">전체</option>{names.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select></label>
       }>
         {!shown ? !runs.error && <Loading /> : shown.length ? <RunTable runs={shown} /> : <Empty>조건에 맞는 실행이 없습니다.</Empty>}

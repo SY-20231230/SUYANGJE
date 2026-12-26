@@ -53,14 +53,14 @@ def test_scenarios_fit_the_request_budget():
 def test_approval_is_single_use_bound_and_short_lived():
     now = [0.0]
     store = ApprovalStore(lambda: now[0])
-    scope = ApprovedScope("LAB-CONTROL-A", "v", "SCN-002", "0.1.0", "0.1.0", None)
+    scope = ApprovedScope("LAB-CONTROL-A", "v", "SCN-002", "0.1.0", "0.1.0", None, "c", "t")
     ref = store.issue(scope, "lab-1")
     assert store.consume(ref, scope) == "lab-1"
     with pytest.raises(PolicyRejected):
         store.consume(ref, scope)
     ref = store.issue(scope, "lab-1")
     with pytest.raises(PolicyRejected, match="다릅니다"):
-        store.consume(ref, ApprovedScope("LAB-CONTROL-B", "v", "SCN-002", "0.1.0", "0.1.0", None))
+        store.consume(ref, ApprovedScope("LAB-CONTROL-B", "v", "SCN-002", "0.1.0", "0.1.0", None, "c", "t"))
     ref = store.issue(scope, "lab-1")
     now[0] = APPROVAL_TTL_S + 1
     with pytest.raises(PolicyRejected):

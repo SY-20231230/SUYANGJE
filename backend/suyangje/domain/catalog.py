@@ -107,6 +107,7 @@ class TargetProfile(Strict):
     enabled: bool
     scope_summary: str
     policies: Policies
+    policy_version: str | None = Field(default=None, min_length=1, max_length=40)  # a label the administrator maintains
 
 
 class TargetFile(Strict):

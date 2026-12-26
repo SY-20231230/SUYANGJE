@@ -21,6 +21,7 @@ from .policy.lab_state import inspect_lab
 from .policy.limits import LIMITS, Limits
 from .policy.registry import ScenarioCatalog, TargetRegistry
 from .services.exchange import AnalysisExchange
+from .services.integrated import IntegratedService
 from .services.reading import ReadService
 from .services.runs import RunService
 from .validation.engine import TransportFactory, default_transport
@@ -39,6 +40,8 @@ def init_database(config_dir: Path = ROOT / "config", runtime_dir: Path = ROOT /
     targets, scenarios = TargetRegistry.load(config_dir), ScenarioCatalog.load(config_dir)
     repo = Repository(runtime_dir / "suyangje.sqlite3")
     repo.initialize(targets, scenarios)
+    if repo.migration_backup:
+        log.warning("database upgraded; the previous version was kept in runtime/backups/%s", repo.migration_backup.name)
     return targets, scenarios, repo
 
 
@@ -50,8 +53,8 @@ def create_app(config_dir: Path = ROOT / "config", runtime_dir: Path = ROOT / "r
     reader = ReadService(repo, scenarios)
     token = write_session_token(runtime_dir)
     services = Services(
-        targets, scenarios, isolation, RunService(repo, targets, scenarios, isolation, transport_factory, limits),
-        reader, AnalysisExchange(repo, reader, scenarios, runtime_dir / "observations"), token,
+        targets, scenarios, isolation, RunService(repo, targets, scenarios, isolation, config_dir, transport_factory, limits),
+        reader, AnalysisExchange(repo, reader, scenarios, runtime_dir / "observations"), IntegratedService(repo, reader), token,
     )
 
     @asynccontextmanager
@@ -96,6 +99,7 @@ def create_app(config_dir: Path = ROOT / "config", runtime_dir: Path = ROOT / "r
 
     for module in (catalog, runs, analysis, reports):
         app.include_router(module.router, prefix="/api/v1")
+    app.include_router(reports.integrated, prefix="/api/v1")
     return app
 
 

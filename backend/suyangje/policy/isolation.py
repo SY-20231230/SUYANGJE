@@ -14,6 +14,7 @@ from pathlib import Path
 from ..domain.errors import PolicyRejected
 from .lab_state import LabUnavailable, inspect_lab
 
+VERIFY_COMMAND = r".\.venv\Scripts\python.exe scripts\lab.py verify"
 LabInspector = Callable[[], dict[str, dict]]
 
 
@@ -57,4 +58,4 @@ class IsolationGate:
 
     @staticmethod
     def _refuse(code: str, reason: str) -> PolicyRejected:
-        return PolicyRejected(code, f"{reason} scripts/lab.py verify로 랩 격리를 다시 확인하세요. 요청을 전송하지 않았습니다.")
+        return PolicyRejected(code, f"{reason} 프로젝트 폴더에서 {VERIFY_COMMAND} 명령으로 랩 격리를 다시 확인하세요. 요청을 전송하지 않았습니다.")

@@ -39,7 +39,7 @@ test("facts, opinions, audits, recommendations and limits are all rendered", () 
 test("a stopped review shows its cause and keeps the program results", () => {
   const command: Command = {
     ...report.command, state: "STOPPED", label: "후속 분석 중단", reason: "원인: assignments.0.phase: enum",
-    attempts: [{ task_id: "t", state: "FAILED", source_type: "SIMULATED", started_at: null, error_reason: "PAYLOAD_INVALID assignments.0.phase: enum" }],
+    attempts: [{ task_id: "t", state: "FAILED", source_type: "SIMULATED", started_at: null, error_reason: "PAYLOAD_INVALID assignments.0.phase: enum", error_label: "실패: 작업이 완료되지 않음" }],
   };
   const stopped = text(<ReportView report={{ ...report, command, ai_opinions: [], audits: [], decision: null, agent_report: null }} />);
   expect(stopped).toContain("후속 분석 중단");

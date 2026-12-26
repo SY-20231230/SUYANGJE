@@ -1,3 +1,3 @@
-"""SUYANGJE v0.1: approval-gated local security policy validation."""
+"""SUYANGJE v0.1.1: approval-gated local security policy validation."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

@@ -22,6 +22,15 @@ class TargetRegistry:
         path = local if local.exists() else config_dir / "target_profiles.example.json"
         return cls(TargetFile.model_validate_json(path.read_text("utf-8")).targets)
 
+    def assert_current(self, target_id: str, config_dir: Path) -> None:
+        """Refuse when the file no longer holds the policy this process loaded and would run."""
+        try:
+            on_disk = type(self).load(config_dir)._profiles.get(target_id)
+        except (OSError, ValueError, PolicyRejected):
+            on_disk = None
+        if on_disk != self._profiles.get(target_id):
+            raise PolicyRejected("POLICY_CHANGED", "설정 파일의 정책이 프로그램을 시작할 때 읽은 내용과 다르거나 읽을 수 없습니다. 프로그램을 다시 시작한 뒤 범위를 확인하고 다시 승인하세요. 요청을 전송하지 않았습니다.")
+
     def all(self) -> list[TargetProfile]:
         return list(self._profiles.values())
 
@@ -53,6 +62,15 @@ class ScenarioCatalog:
         scenarios = ScenarioFile.model_validate(json.loads((config_dir / "scenarios.json").read_text("utf-8")))
         return cls(catalog, scenarios.scenarios)
 
+    def assert_current(self, config_dir: Path) -> None:
+        try:
+            on_disk = type(self).load(config_dir)
+            same = on_disk.catalog == self.catalog and on_disk.scenarios == self.scenarios
+        except (OSError, ValueError, PolicyRejected):
+            same = False
+        if not same:
+            raise PolicyRejected("POLICY_CHANGED", "검증 항목 또는 시나리오 파일이 프로그램을 시작할 때와 다르거나 읽을 수 없습니다. 프로그램을 다시 시작한 뒤 다시 승인하세요. 요청을 전송하지 않았습니다.")
+
     @property
     def version(self) -> str:
         return self.catalog.catalog_version
@@ -67,6 +85,6 @@ class ScenarioCatalog:
         if scenario is None:
             raise PolicyRejected(
                 "SCENARIO_NOT_SUPPORTED",
-                "지원하지 않는 시나리오 또는 버전입니다. LEVEL 3/4는 v0.1에서 실행할 수 없습니다.",
+                "지원하지 않는 시나리오 또는 버전입니다. LEVEL 3/4는 이번 버전에서 실행할 수 없습니다.",
             )
         return scenario

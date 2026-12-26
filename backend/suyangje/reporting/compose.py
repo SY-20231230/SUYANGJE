@@ -5,6 +5,7 @@ and the JSON file all render what this module returns.
 """
 
 from ..domain.agents import AGENTS
+from ..domain.display import VERDICTS, check_name
 from ..domain.enums import AgentId, AssessmentStatus, Consistency, Phase, ProposedStatus, RunState, TaskState, Verdict
 
 HOLD, LIMIT = "HOLD", "LIMIT"  # an open item either blocks the conclusion or narrows it
@@ -25,7 +26,7 @@ def _name(agent_id: str) -> str:
 
 
 def _item(effect: str, source: str, kind: str, text: str, check_id: str | None = None, source_type: str | None = None) -> dict:
-    return {"effect": effect, "check_id": check_id, "source": source, "source_type": source_type, "kind": kind, "text": text}
+    return {"effect": effect, "check_id": check_id, "check_name": check_name(check_id), "source": source, "source_type": source_type, "kind": kind, "text": text}
 
 
 def open_items(run: dict, results: list[dict], analysis: dict, audits: list[dict], decision: dict | None, has_report: bool) -> list[dict]:
@@ -35,9 +36,9 @@ def open_items(run: dict, results: list[dict], analysis: dict, audits: list[dict
         out.append(_item(HOLD, "프로그램", "실행", f"실행이 정상 완료되지 않았습니다 ({run['state']}, {run['stop_reason']})."))
     for r in results:
         if r["verdict"] in (Verdict.ERROR, Verdict.INCONCLUSIVE):
-            out.append(_item(HOLD, "프로그램", "원본 판정", f"{r['verdict']}: {r['reason']}", r["check_id"]))
+            out.append(_item(HOLD, "프로그램", "원본 판정", f"{VERDICTS[r['verdict']]}: {r['reason']}", r["check_id"]))
         elif r["verdict"] == Verdict.SKIPPED:
-            out.append(_item(LIMIT, "프로그램", "원본 판정", f"{r['verdict']}: {r['reason']}", r["check_id"]))
+            out.append(_item(LIMIT, "프로그램", "원본 판정", f"{VERDICTS[r['verdict']]}: {r['reason']}", r["check_id"]))
     if not analysis["tasks"]:
         return out
     command = analysis["command"]
@@ -70,7 +71,7 @@ def check_effects(results: list[dict], items: list[dict]) -> list[dict]:
     for r in results:
         own = [i for i in items if i["check_id"] == r["check_id"]]
         effect = HOLD if any(i["effect"] == HOLD for i in own) else LIMIT if own else None
-        rows.append({"check_id": r["check_id"], "verdict": r["verdict"], "open_items": len(own), "effect": effect, "effect_label": EFFECT_LABEL[effect]})
+        rows.append({"check_id": r["check_id"], "name": check_name(r["check_id"]), "verdict": r["verdict"], "open_items": len(own), "effect": effect, "effect_label": EFFECT_LABEL[effect]})
     return rows
 
 
@@ -96,7 +97,7 @@ def status(run: dict, analysis: dict, items: list[dict], report_state: str) -> d
     return {
         "execution": _axis(_EXECUTION, run["state"], f"계획 {m['planned']}건 중 {judged}건을 판정했습니다."),
         "analysis": _axis(_ANALYSIS, stage, f"배정 이후 {len(steps)}단계 중 {done}단계를 완료했습니다."),
-        "audit": _axis(_AUDIT, audit, "최초 감찰과 후속 대조 중 더 신중한 결과입니다." if both else "최초 감찰과 후속 대조가 모두 끝나야 합니다."),
+        "audit": _axis(_AUDIT, audit, "최초 감찰과 후속 대조 중 더 신중한 결과입니다. 감찰 의견과 기록이 맞는지를 뜻하며, 대상이 안전하다는 뜻이 아닙니다." if both else "최초 감찰과 후속 대조가 모두 끝나야 합니다."),
         "conclusion": _axis(_CONCLUSION, *_conclusion(items, report_state)),
     }
 
@@ -104,7 +105,7 @@ def status(run: dict, analysis: dict, items: list[dict], report_state: str) -> d
 def _conclusion(items: list[dict], report_state: str) -> tuple[str, str]:
     holds = [i for i in items if i["effect"] == HOLD]
     limits = [i for i in items if i["effect"] == LIMIT]
-    checks = ", ".join(sorted({i["check_id"] for i in limits if i["check_id"]}))
+    checks = ", ".join(check_name(c) for c in sorted({i["check_id"] for i in limits if i["check_id"]}))
     narrowed = f" {checks}에 범위를 제한하는 사항이 {len(limits)}건 있어, 이 항목의 판정은 관측한 조건에만 적용됩니다." if limits else ""
     if report_state == "NOT_AVAILABLE":
         return "NOT_AVAILABLE", "종료된 검증 기록이 없습니다."

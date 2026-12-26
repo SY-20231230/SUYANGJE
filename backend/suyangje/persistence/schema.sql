@@ -167,3 +167,22 @@ CREATE TRIGGER IF NOT EXISTS command_decisions_no_update BEFORE UPDATE ON comman
 CREATE TRIGGER IF NOT EXISTS command_decisions_no_delete BEFORE DELETE ON command_decisions BEGIN SELECT RAISE(ABORT, 'command_decisions is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS reports_no_update BEFORE UPDATE ON reports BEGIN SELECT RAISE(ABORT, 'reports is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS reports_no_delete BEFORE DELETE ON reports BEGIN SELECT RAISE(ABORT, 'reports is append-only'); END;
+
+-- Schema version 1 (v0.1.1): what each run was judged by. Runs made before this table
+-- existed have no row here, and none is ever created for them.
+CREATE TABLE IF NOT EXISTS run_policy_records (
+  run_id TEXT PRIMARY KEY REFERENCES validation_runs (run_id),
+  policy_version TEXT,
+  criteria_hash TEXT NOT NULL,
+  target_config_hash TEXT NOT NULL,
+  policy_snapshot_json TEXT NOT NULL,
+  expected_json TEXT NOT NULL,
+  engine_version TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+-- A policy record is written together with its run, before the run starts.
+CREATE TRIGGER IF NOT EXISTS run_policy_records_open BEFORE INSERT ON run_policy_records
+  WHEN (SELECT state FROM validation_runs WHERE run_id = NEW.run_id) NOT IN ('REQUESTED','REJECTED')
+  BEGIN SELECT RAISE(ABORT, 'policy cannot be added to an earlier run'); END;
+CREATE TRIGGER IF NOT EXISTS run_policy_records_no_update BEFORE UPDATE ON run_policy_records BEGIN SELECT RAISE(ABORT, 'run_policy_records is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS run_policy_records_no_delete BEFORE DELETE ON run_policy_records BEGIN SELECT RAISE(ABORT, 'run_policy_records is append-only'); END;

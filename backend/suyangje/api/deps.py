@@ -11,6 +11,7 @@ from fastapi import Depends, Request
 from ..domain.errors import PolicyRejected
 from ..policy.isolation import IsolationGate
 from ..policy.registry import ScenarioCatalog, TargetRegistry
+from ..services.integrated import IntegratedService
 from ..services.exchange import AnalysisExchange
 from ..services.reading import ReadService
 from ..services.runs import RunService
@@ -28,6 +29,7 @@ class Services:
     runs: RunService
     reader: ReadService
     exchange: AnalysisExchange
+    integrated: IntegratedService
     session_token: str
 
 
