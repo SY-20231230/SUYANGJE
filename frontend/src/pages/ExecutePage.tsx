@@ -1,0 +1,116 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ApiError, api } from "../api/client";
+import { useApi } from "../api/useApi";
+import { isActive, kst, shortId } from "../components/format";
+import { Badge, ErrorNotice, Loading, Notice, Panel } from "../components/ui";
+import type { Approval } from "../types/api";
+
+const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError("UNKNOWN", "요청을 처리하지 못했습니다."));
+
+export function ExecutePage() {
+  const navigate = useNavigate();
+  const previousId = useSearchParams()[0].get("previous");
+  const targets = useApi("targets", api.targets);
+  const scenarios = useApi("scenarios", api.scenarios);
+  const runs = useApi("runs", api.runs);
+  const previous = useApi(`previous:${previousId}`, (s) => (previousId ? api.run(previousId, s) : Promise.resolve(null)));
+  const [targetId, setTargetId] = useState("");
+  const [approval, setApproval] = useState<Approval | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!approval) return;
+    const end = Date.now() + approval.expires_in_s * 1000;
+    const update = () => setSecondsLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [approval]);
+
+  const loadError = targets.error ?? scenarios.error ?? previous.error;
+  if (loadError) return <><h1>검증 실행</h1><ErrorNotice error={loadError} /></>;
+  if (!targets.data || !scenarios.data || (previousId && !previous.data)) return <Loading />;
+
+  // Mirrors the server rule for the choices shown; the server still decides.
+  const allowed = previous.data
+    ? targets.data.filter((t) => t.target_id === previous.data!.target_id || (previous.data!.target_id === "LAB-CONTROL-A" && t.target_id === "LAB-CONTROL-B"))
+    : targets.data;
+  const target = allowed.find((t) => t.target_id === targetId);
+  const scenario = scenarios.data.scenarios.find((s) => (previous.data ? s.scenario_id === previous.data.scenario_id : target && s.target_ids.includes(target.target_id)));
+  const active = runs.data?.find(isActive);
+
+  const act = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (e) {
+      setError(asError(e));
+      setApproval(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const review = () => act(async () => {
+    if (target && scenario) setApproval(await api.approve({ target_id: target.target_id, scenario_id: scenario.scenario_id, scenario_version: scenario.version }, previousId));
+  });
+  const start = () => act(async () => {
+    if (approval) navigate(`/runs/${(await api.start(approval)).run_id}`);
+  });
+
+  return (
+    <>
+      <div className="page-head"><h1>{previousId ? "재검증 실행" : "검증 실행"}</h1></div>
+      {previous.data && <Notice>이전 실행 <Link to={`/runs/${previous.data.run_id}`} className="mono">{shortId(previous.data.run_id)}</Link>({previous.data.target_id})과 같은 조건으로 새 실행을 만듭니다. 이전 기록은 바뀌지 않습니다.</Notice>}
+      {active && <Notice tone="warn">다른 검증이 실행 중입니다. <Link to={`/runs/${active.run_id}`}>진행 상태 보기</Link></Notice>}
+      <ErrorNotice error={error} />
+
+      <Panel title="1. 검증 대상">
+        <div className="choices" role="radiogroup" aria-label="검증 대상">
+          {allowed.map((t) => (
+            <label key={t.target_id} className={`choice ${targetId === t.target_id ? "on" : ""}`}>
+              <input type="radio" name="target" value={t.target_id} checked={targetId === t.target_id} disabled={!t.enabled || busy} onChange={() => { setTargetId(t.target_id); setApproval(null); setError(null); }} />
+              <span><strong>{t.target_id}</strong><span>{t.name}</span><small>{t.scope_summary}</small>
+                <span className="badges"><Badge of={t.isolation.verified ? ["격리 확인", "good"] : ["격리 미확인", "bad"]} /><small>{t.isolation.verified ? `${kst(t.isolation.expires_at ?? null)}까지 유효` : t.isolation.reason}</small></span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {allowed.some((t) => !t.isolation.verified) && <Notice tone="warn">랩 격리를 확인하지 않은 대상은 실행할 수 없습니다. <code>python scripts/lab.py verify</code>를 실행한 뒤 새로고침하세요.</Notice>}
+      </Panel>
+
+      <Panel title="2. 시나리오">
+        {scenario && target ? (
+          <>
+            <p className="lead"><strong>{scenario.scenario_id}</strong> {scenario.name} <span className="dim">시나리오 v{scenario.version}, 카탈로그 v{scenarios.data.catalog_version}</span></p>
+            <ol className="checks">{scenario.checks.map((c) => <li key={c.check_id}><code>{c.check_id}</code><span><strong>{c.name}</strong> <small>LEVEL {c.stage}</small><br />{c.purpose}</span></li>)}</ol>
+          </>
+        ) : <p className="empty">대상을 선택하면 적용할 시나리오가 표시됩니다.</p>}
+        <p className="dim">{scenarios.data.unsupported_levels.map((l) => `LEVEL ${l.level} ${l.name}(${l.agent})`).join(", ")}는 v0.1에서 지원하지 않습니다.</p>
+      </Panel>
+
+      <Panel title="3. 범위 확인과 승인">
+        {!approval && <button className="button" disabled={!target?.isolation.verified || !scenario || !!active || busy} onClick={review}>{busy ? "랩 구성 확인 중" : "실행 범위 확인"}</button>}
+        {approval && (
+          <div className="approval">
+            <dl className="pairs">
+              <dt>승인 범위</dt><dd>{approval.scope_summary}</dd>
+              <dt>카탈로그</dt><dd>v{approval.catalog_version}</dd>
+              <dt>실행 한도</dt><dd>요청당 {approval.limits.request_timeout_s}초, 전체 {approval.limits.run_timeout_s}초, 최대 {approval.limits.max_requests}건, 동시 {approval.limits.max_concurrent_runs}건, 자동 재시도 없음</dd>
+              <dt>대상 변경</dt><dd>없음 (읽기 요청만 전송)</dd>
+              <dt>랩 재확인</dt><dd>실행 직전에 랩 구성을 다시 확인합니다. 승인한 뒤 바뀌었으면 실행하지 않습니다.</dd>
+            </dl>
+            <div className="actions">
+              <button className="button primary" disabled={busy || secondsLeft === 0} onClick={start}>{busy ? "랩 구성 확인 중" : "승인하고 실행"}</button>
+              <button className="button" disabled={busy} onClick={() => setApproval(null)}>취소</button>
+              <span className="dim">{secondsLeft ? `승인 유효 시간 ${secondsLeft}초` : "승인이 만료되었습니다. 범위를 다시 확인하세요."}</span>
+            </div>
+          </div>
+        )}
+      </Panel>
+    </>
+  );
+}

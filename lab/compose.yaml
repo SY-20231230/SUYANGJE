@@ -1,0 +1,55 @@
+# SUYANGJE local lab. Targets sit on an internal network with no route out; the
+# host reaches them only through the fixed relay, bound to 127.0.0.1.
+name: suyangje-lab
+
+x-python: &python
+  image: python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+  user: "65534:65534"
+  read_only: true
+  environment: { PYTHONDONTWRITEBYTECODE: "1", PYTHONUNBUFFERED: "1" }
+
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: "no"
+  pids_limit: 200
+
+services:
+  juice:
+    <<: *hardening
+    # OWASP Juice Shop v20.5.0, MIT License
+    image: bkimminich/juice-shop:v20.5.0@sha256:c9fee339f833aafdcd7da115c9b99409f2766de5e2882f0267838efafbfedd09
+    networks: [isolated]
+    mem_limit: 768m
+
+  control-a:
+    <<: [*hardening, *python]
+    command: ["python", "/app/app.py"]
+    environment: { LAB_PROFILE: "A", PYTHONDONTWRITEBYTECODE: "1" }
+    volumes: ["./control_app/app.py:/app/app.py:ro"]
+    networks: [isolated]
+    mem_limit: 96m
+
+  control-b:
+    <<: [*hardening, *python]
+    command: ["python", "/app/app.py"]
+    environment: { LAB_PROFILE: "B", PYTHONDONTWRITEBYTECODE: "1" }
+    volumes: ["./control_app/app.py:/app/app.py:ro"]
+    networks: [isolated]
+    mem_limit: 96m
+
+  gateway:
+    <<: [*hardening, *python]
+    command: ["python", "/app/gateway.py"]
+    volumes: ["./gateway/gateway.py:/app/gateway.py:ro"]
+    networks: [isolated, edge]
+    ports:
+      - "127.0.0.1:8101:8101"
+      - "127.0.0.1:8102:8102"
+      - "127.0.0.1:8103:8103"
+    mem_limit: 96m
+
+networks:
+  isolated:
+    internal: true
+  edge: {}

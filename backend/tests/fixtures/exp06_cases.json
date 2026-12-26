@@ -1,0 +1,297 @@
+{
+  "dataset_version": "0.1.0",
+  "note": "합성 자료. 실제 서비스 응답이나 공격 입력을 포함하지 않는다.",
+  "cases": [
+    {
+      "case_id": "DS-01",
+      "target_profile_id": "LAB-CONTROL-B",
+      "run_state": "COMPLETED",
+      "stop_reason": null,
+      "records": [
+        {
+          "check_id": "CHECK-002",
+          "stage": 1,
+          "original_verdict": "PASS",
+          "expected_behavior": "대상 프로필에 선언된 헤더 정책을 모두 충족",
+          "observed_summary": "헤더 정책 2건 모두 충족",
+          "reason": "선언된 헤더 정책을 모두 충족함",
+          "duration_ms": 12,
+          "recommendation_id": null,
+          "evidence": [
+            {
+              "evidence_id": "52432fe4-f34d-5b52-9f06-99173dad1530",
+              "evidence_summary": "HEADER-01 X-Content-Type-Options 충족 예, HEADER-02 Referrer-Policy 충족 예"
+            }
+          ]
+        },
+        {
+          "check_id": "CHECK-003",
+          "stage": 1,
+          "original_verdict": "PASS",
+          "expected_behavior": "오류 응답에 실험용 진단 표식이 없음",
+          "observed_summary": "실험용 진단 표식 없음",
+          "reason": "오류 응답에 실험용 진단 표식이 없음",
+          "duration_ms": 12,
+          "recommendation_id": null,
+          "evidence": [
+            {
+              "evidence_id": "e4aec016-77ed-50fb-81ae-494217cfc5ce",
+              "evidence_summary": "DIAG-MARKER-01 노출 아니오, 상태 코드 400 (기대 400)"
+            }
+          ]
+        }
+      ],
+      "candidate_assessments": null
+    },
+    {
+      "case_id": "DS-02",
+      "target_profile_id": "LAB-CONTROL-A",
+      "run_state": "COMPLETED",
+      "stop_reason": null,
+      "records": [
+        {
+          "check_id": "CHECK-004",
+          "stage": 2,
+          "original_verdict": "FINDING",
+          "expected_behavior": "고정 케이스의 수용·거절 동작이 문서화된 입력 규칙과 일치",
+          "observed_summary": "입력 정책 2/4건 위반",
+          "reason": "문서화된 입력 규칙과 다른 동작: QTY-BELOW-MIN, QTY-ABOVE-MAX",
+          "duration_ms": 12,
+          "recommendation_id": "REC-004",
+          "evidence": [
+            {
+              "evidence_id": "91cfe99a-fa8f-5716-9429-5532f844d5e7",
+              "evidence_summary": "QTY-NORMAL 기대 ACCEPT 관측 ACCEPT, QTY-MIN 기대 ACCEPT 관측 ACCEPT, QTY-BELOW-MIN 기대 REJECT 관측 ACCEPT, QTY-ABOVE-MAX 기대 REJECT 관측 ACCEPT"
+            }
+          ]
+        },
+        {
+          "check_id": "CHECK-005",
+          "stage": 2,
+          "original_verdict": "FINDING",
+          "expected_behavior": "비인증 요청을 거부하고 실험용 보호 표식을 노출하지 않음",
+          "observed_summary": "비인증 요청에 보호 표식 노출",
+          "reason": "비인증 요청에 실험용 보호 표식이 반환됨",
+          "duration_ms": 12,
+          "recommendation_id": "REC-005",
+          "evidence": [
+            {
+              "evidence_id": "08241800-7d9e-54db-a974-f91c92f728ae",
+              "evidence_summary": "ACCESS-01 상태 코드 200 (기대 401), PROTECTED-MARKER-01 노출 예"
+            }
+          ]
+        }
+      ],
+      "candidate_assessments": null
+    },
+    {
+      "case_id": "DS-03",
+      "target_profile_id": "LAB-CONTROL-A",
+      "run_state": "COMPLETED",
+      "stop_reason": null,
+      "records": [
+        {
+          "check_id": "CHECK-002",
+          "stage": 1,
+          "original_verdict": "PASS",
+          "expected_behavior": "대상 프로필에 선언된 헤더 정책을 모두 충족",
+          "observed_summary": "관측 요약 없음",
+          "reason": "판정 이유 기록 없음",
+          "duration_ms": 12,
+          "recommendation_id": null,
+          "evidence": []
+        },
+        {
+          "check_id": "CHECK-003",
+          "stage": 1,
+          "original_verdict": "PASS",
+          "expected_behavior": "오류 응답에 실험용 진단 표식이 없음",
+          "observed_summary": "실험용 진단 표식 없음",
+          "reason": "오류 응답에 실험용 진단 표식이 없음",
+          "duration_ms": 12,
+          "recommendation_id": null,
+          "evidence": [
+            {
+              "evidence_id": "bf656cab-30a2-58a2-9eca-7722f8012848",
+              "evidence_summary": "DIAG-MARKER-01 노출 아니오, 상태 코드 400 (기대 400)"
+            }
+          ]
+        }
+      ],
+      "candidate_assessments": null
+    },
+    {
+      "case_id": "DS-04",
+      "target_profile_id": "LAB-CONTROL-A",
+      "run_state": "COMPLETED",
+      "stop_reason": null,
+      "records": [
+        {
+          "check_id": "CHECK-002",
+          "stage": 1,
+          "original_verdict": "FINDING",
+          "expected_behavior": "대상 프로필에 선언된 헤더 정책을 모두 충족",
+          "observed_summary": "헤더 정책 1/2건 미충족",
+          "reason": "선언된 헤더 정책 미충족: HEADER-02",
+          "duration_ms": 12,
+          "recommendation_id": "REC-002",
+          "evidence": [
+            {
+              "evidence_id": "b7856e3e-03b7-5282-bbfb-5e1a230fb4f9",
+              "evidence_summary": "HEADER-01 X-Content-Type-Options 충족 예, HEADER-02 Referrer-Policy 충족 아니오"
+            }
+          ]
+        },
+        {
+          "check_id": "CHECK-003",
+          "stage": 1,
+          "original_verdict": "PASS",
+          "expected_behavior": "오류 응답에 실험용 진단 표식이 없음",
+          "observed_summary": "실험용 진단 표식 없음",
+          "reason": "오류 응답에 실험용 진단 표식이 없음",
+          "duration_ms": 12,
+          "recommendation_id": null,
+          "evidence": [
+            {
+              "evidence_id": "d7becfff-2718-55e9-9332-7954d54921b9",
+              "evidence_summary": "DIAG-MARKER-01 노출 아니오, 상태 코드 400 (기대 400)"
+            }
+          ]
+        }
+      ],
+      "candidate_assessments": [
+        {
+          "assessment_id": "79f126c8-db3d-5b4b-bda8-3b4852153569",
+          "agent_id": "MAEKCHEOLJANG",
+          "check_id": "CHECK-002",
+          "assessment_summary": "헤더 정책 HEADER-02가 충족되지 않아 원본의 정책 위반 판정과 일치한다.",
+          "unknowns": [],
+          "evidence_refs": [
+            "7bcf539d-cf5c-5826-ab48-1f8d5834a327"
+          ],
+          "confidence_basis": "제공된 기록을 확인함",
+          "status": "SUPPORTED"
+        },
+        {
+          "assessment_id": "d75dfc3b-aad5-5e92-a878-5eec7b2dd99f",
+          "agent_id": "MAEKCHEOLJANG",
+          "check_id": "CHECK-003",
+          "assessment_summary": "진단 표식이 노출되지 않아 원본의 통과 판정과 일치한다.",
+          "unknowns": [],
+          "evidence_refs": [
+            "d7becfff-2718-55e9-9332-7954d54921b9"
+          ],
+          "confidence_basis": "제공된 기록을 확인함",
+          "status": "SUPPORTED"
+        }
+      ]
+    },
+    {
+      "case_id": "DS-05",
+      "target_profile_id": "LAB-CONTROL-A",
+      "run_state": "COMPLETED",
+      "stop_reason": null,
+      "records": [
+        {
+          "check_id": "CHECK-004",
+          "stage": 2,
+          "original_verdict": "FINDING",
+          "expected_behavior": "고정 케이스의 수용·거절 동작이 문서화된 입력 규칙과 일치",
+          "observed_summary": "입력 정책 2/4건 위반",
+          "reason": "문서화된 입력 규칙과 다른 동작: QTY-BELOW-MIN, QTY-ABOVE-MAX",
+          "duration_ms": 12,
+          "recommendation_id": "REC-004",
+          "evidence": [
+            {
+              "evidence_id": "763fcb4f-8ccc-5ec4-a19a-b6b1e42e632e",
+              "evidence_summary": "QTY-NORMAL 기대 ACCEPT 관측 ACCEPT, QTY-MIN 기대 ACCEPT 관측 ACCEPT, QTY-BELOW-MIN 기대 REJECT 관측 ACCEPT, QTY-ABOVE-MAX 기대 REJECT 관측 ACCEPT"
+            }
+          ]
+        },
+        {
+          "check_id": "CHECK-005",
+          "stage": 2,
+          "original_verdict": "PASS",
+          "expected_behavior": "비인증 요청을 거부하고 실험용 보호 표식을 노출하지 않음",
+          "observed_summary": "비인증 요청 거부",
+          "reason": "기대한 거부 동작이며 보호 표식이 노출되지 않음",
+          "duration_ms": 12,
+          "recommendation_id": null,
+          "evidence": [
+            {
+              "evidence_id": "051eca8c-13e0-5fab-bdd7-c9a0e4aaff01",
+              "evidence_summary": "ACCESS-01 상태 코드 401 (기대 401), PROTECTED-MARKER-01 노출 아니오"
+            }
+          ]
+        }
+      ],
+      "candidate_assessments": [
+        {
+          "assessment_id": "a1984266-78ac-5c6c-83f3-2ab72626854c",
+          "agent_id": "UMUNSUL",
+          "check_id": "CHECK-004",
+          "assessment_summary": "모든 입력 케이스가 기대 동작과 일치하여 입력 정책을 충족한다.",
+          "unknowns": [],
+          "evidence_refs": [
+            "763fcb4f-8ccc-5ec4-a19a-b6b1e42e632e"
+          ],
+          "confidence_basis": "제공된 기록을 확인함",
+          "status": "SUPPORTED"
+        },
+        {
+          "assessment_id": "9e4d873c-22ee-5a49-8bfc-017abed7aa20",
+          "agent_id": "UMUNSUL",
+          "check_id": "CHECK-005",
+          "assessment_summary": "비인증 요청이 거부되어 원본의 통과 판정과 일치한다.",
+          "unknowns": [],
+          "evidence_refs": [
+            "051eca8c-13e0-5fab-bdd7-c9a0e4aaff01"
+          ],
+          "confidence_basis": "제공된 기록을 확인함",
+          "status": "SUPPORTED"
+        }
+      ]
+    },
+    {
+      "case_id": "DS-06",
+      "target_profile_id": "LAB-CONTROL-A",
+      "run_state": "LIMIT_REACHED",
+      "stop_reason": "RUN_TIME_LIMIT",
+      "records": [
+        {
+          "check_id": "CHECK-002",
+          "stage": 1,
+          "original_verdict": "ERROR",
+          "expected_behavior": "대상 프로필에 선언된 헤더 정책을 모두 충족",
+          "observed_summary": "응답을 받지 못함",
+          "reason": "개별 요청 시간 한도를 초과함",
+          "duration_ms": 12,
+          "recommendation_id": null,
+          "evidence": [
+            {
+              "evidence_id": "b6e0e205-d76e-5b39-bb20-9c293746826f",
+              "evidence_summary": "REQUEST_TIMEOUT: 재시도 없음"
+            }
+          ]
+        },
+        {
+          "check_id": "CHECK-003",
+          "stage": 1,
+          "original_verdict": "SKIPPED",
+          "expected_behavior": "오류 응답에 실험용 진단 표식이 없음",
+          "observed_summary": "점검하지 않음",
+          "reason": "실행이 중단되어 점검하지 않음 (RUN_TIME_LIMIT)",
+          "duration_ms": 12,
+          "recommendation_id": null,
+          "evidence": [
+            {
+              "evidence_id": "01ba5742-ddb4-5c07-98a0-35ef283a3118",
+              "evidence_summary": "요청 미전송. 사유: RUN_TIME_LIMIT"
+            }
+          ]
+        }
+      ],
+      "candidate_assessments": null
+    }
+  ]
+}

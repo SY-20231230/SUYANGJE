@@ -1,0 +1,157 @@
+{
+  "targets": [
+    {
+      "target_id": "LAB-JUICE",
+      "name": "OWASP Juice Shop (로컬 Docker)",
+      "base_url": "http://127.0.0.1:8101",
+      "configuration_version": "juice-shop-v20.5.0",
+      "enabled": true,
+      "scope_summary": "로컬 Juice Shop, 서비스 상태 확인. 헤더·진단 정책은 선언되지 않아 적용 제외",
+      "policies": {
+        "CHECK-001": {
+          "path": "/",
+          "expected_status": 200,
+          "verify_configuration": false
+        }
+      }
+    },
+    {
+      "target_id": "LAB-CONTROL-A",
+      "name": "통제 앱 A (정책 미적용)",
+      "base_url": "http://127.0.0.1:8102",
+      "configuration_version": "control-a-0.1.0",
+      "enabled": true,
+      "scope_summary": "자체 통제 앱 A 구성, 로컬 전용, CHECK-001~005",
+      "policies": {
+        "CHECK-001": {
+          "path": "/health",
+          "expected_status": 200,
+          "verify_configuration": true
+        },
+        "CHECK-002": {
+          "path": "/",
+          "required_headers": [
+            {
+              "policy_id": "HEADER-01",
+              "name": "X-Content-Type-Options",
+              "expected": "nosniff"
+            },
+            {
+              "policy_id": "HEADER-02",
+              "name": "Referrer-Policy",
+              "expected": "no-referrer"
+            }
+          ]
+        },
+        "CHECK-003": {
+          "path": "/diagnostics/sample-error",
+          "expected_status": 400,
+          "marker_id": "DIAG-MARKER-01",
+          "marker": "SUYANGJE-LAB-DIAG-MARKER-01"
+        },
+        "CHECK-004": {
+          "path": "/validate",
+          "parameter": "quantity",
+          "cases": [
+            {
+              "case_id": "QTY-NORMAL",
+              "value": "50",
+              "expected": "ACCEPT"
+            },
+            {
+              "case_id": "QTY-MIN",
+              "value": "1",
+              "expected": "ACCEPT"
+            },
+            {
+              "case_id": "QTY-BELOW-MIN",
+              "value": "0",
+              "expected": "REJECT"
+            },
+            {
+              "case_id": "QTY-ABOVE-MAX",
+              "value": "101",
+              "expected": "REJECT"
+            }
+          ]
+        },
+        "CHECK-005": {
+          "path": "/protected/status",
+          "policy_id": "ACCESS-01",
+          "denied_status": 401,
+          "marker_id": "PROTECTED-MARKER-01",
+          "marker": "SUYANGJE-LAB-PROTECTED-MARKER-01"
+        }
+      }
+    },
+    {
+      "target_id": "LAB-CONTROL-B",
+      "name": "통제 앱 B (정책 강화)",
+      "base_url": "http://127.0.0.1:8103",
+      "configuration_version": "control-b-0.1.0",
+      "enabled": true,
+      "scope_summary": "자체 통제 앱 B 구성, 로컬 전용, CHECK-001~005",
+      "policies": {
+        "CHECK-001": {
+          "path": "/health",
+          "expected_status": 200,
+          "verify_configuration": true
+        },
+        "CHECK-002": {
+          "path": "/",
+          "required_headers": [
+            {
+              "policy_id": "HEADER-01",
+              "name": "X-Content-Type-Options",
+              "expected": "nosniff"
+            },
+            {
+              "policy_id": "HEADER-02",
+              "name": "Referrer-Policy",
+              "expected": "no-referrer"
+            }
+          ]
+        },
+        "CHECK-003": {
+          "path": "/diagnostics/sample-error",
+          "expected_status": 400,
+          "marker_id": "DIAG-MARKER-01",
+          "marker": "SUYANGJE-LAB-DIAG-MARKER-01"
+        },
+        "CHECK-004": {
+          "path": "/validate",
+          "parameter": "quantity",
+          "cases": [
+            {
+              "case_id": "QTY-NORMAL",
+              "value": "50",
+              "expected": "ACCEPT"
+            },
+            {
+              "case_id": "QTY-MIN",
+              "value": "1",
+              "expected": "ACCEPT"
+            },
+            {
+              "case_id": "QTY-BELOW-MIN",
+              "value": "0",
+              "expected": "REJECT"
+            },
+            {
+              "case_id": "QTY-ABOVE-MAX",
+              "value": "101",
+              "expected": "REJECT"
+            }
+          ]
+        },
+        "CHECK-005": {
+          "path": "/protected/status",
+          "policy_id": "ACCESS-01",
+          "denied_status": 401,
+          "marker_id": "PROTECTED-MARKER-01",
+          "marker": "SUYANGJE-LAB-PROTECTED-MARKER-01"
+        }
+      }
+    }
+  ]
+}
