@@ -244,3 +244,8 @@ __marimo__/
 # Node
 node_modules/
 *.tsbuildinfo
+
+# Editor settings and leftovers
+.vscode/
+*.tmp
+*.bak
