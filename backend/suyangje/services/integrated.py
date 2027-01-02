@@ -4,13 +4,17 @@ Read-only. It selects runs and arranges what ReadService already reports for eac
 Nothing is added up across targets, and nothing from one run is shown as another run's.
 """
 
-from ..domain.display import CONTROL_NOTE, target_name
+from ..domain.display import CONTROL_NOTE, scenario_name, target_name
 from ..domain.enums import REVIEWABLE_STATES, RunState
-from ..domain.errors import Conflict, NotFound
+from ..domain.errors import Conflict, NotFound, PolicyRejected
 from ..persistence.repository import Repository
+from ..policy.registry import ScenarioCatalog
 from .reading import ADMIN_REVIEW, ReadService
 
 SLOTS = {"before": "LAB-CONTROL-A", "after": "LAB-CONTROL-B", "juice": "LAB-JUICE"}
+# The control apps run several scenarios and the report shows one of them. Juice Shop only has its own.
+CONTROL_SLOTS = ("before", "after")
+DEFAULT_SCENARIO, JUICE_SCENARIO = "SCN-002", "SCN-001"
 BASES = {
     "latest": "최근 완료 실행: 대상마다 정상 완료된 가장 최근 실행을 고릅니다. 선택한 보완 후 실행이 보완 전 실행의 재검증이면 그 이전 실행을 고릅니다.",
     "analyzed": "최근 AI 분석 완료 실행: 실제 AI 분석이 모두 끝난 가장 최근 실행을 고릅니다. 더 최근의 검증 실행이 있을 수 있습니다.",
@@ -24,27 +28,36 @@ _HISTORY = 10_000  # selection looks at every stored run, not only the page the 
 
 
 class IntegratedService:
-    def __init__(self, repo: Repository, reader: ReadService):
+    def __init__(self, repo: Repository, reader: ReadService, scenarios: ScenarioCatalog):
         self._repo = repo
         self._reader = reader
+        self._scenarios = scenarios
+
+    def _options(self) -> list[dict]:
+        """Registered scenarios that apply to both control apps, so before and after can be paired."""
+        needed = {SLOTS[s] for s in CONTROL_SLOTS}
+        ids = sorted({s.scenario_id for s in self._scenarios.scenarios.values() if needed <= set(s.target_ids)})
+        return [{"scenario_id": i, "label": scenario_name(i)} for i in ids]
 
     def _linked(self, slot: str, picked: dict[str, dict | None]) -> str | None:
         """The run that the selected 'after' run actually re-validated, if it was a 'before' run."""
         after = picked.get("after")
         return after["previous_run_id"] if slot == "before" and after else None
 
-    def _select(self, basis: str, chosen: dict[str, str | None]) -> tuple[dict[str, dict | None], list[dict]]:
+    def _select(self, basis: str, chosen: dict[str, str | None], scenario_id: str) -> tuple[dict[str, dict | None], list[dict]]:
         picked: dict[str, dict | None] = {}
         rows = {}
         for slot in ("after", "before", "juice"):  # 'before' depends on 'after'
-            history = self._reader.runs(_HISTORY, SLOTS[slot])
+            wanted_scenario = scenario_id if slot in CONTROL_SLOTS else JUICE_SCENARIO
+            everything = self._reader.runs(_HISTORY, SLOTS[slot])
+            history = [r for r in everything if r["scenario_id"] == wanted_scenario]
             completed = [r for r in history if r["state"] == RunState.COMPLETED]
             analyzed = [r for r in completed if r["ai"]["code"] == "COMPLETE"]
             pool = completed if basis == "latest" else analyzed
             linked = next((r for r in pool if r["run_id"] == self._linked(slot, picked)), None)
             automatic = linked or (pool[0] if pool else None)
             wanted = chosen.get(slot)
-            run = automatic if wanted is None else self._chosen(slot, wanted, history)
+            run = automatic if wanted is None else self._chosen(slot, wanted, everything, wanted_scenario)
             picked[slot] = run
             if run is None:
                 rule, label = "NONE", "조건에 맞는 실행 없음"
@@ -61,17 +74,23 @@ class IntegratedService:
                 notes.append(f"가장 최근 실행은 정상 완료되지 않았습니다 ({history[0]['state']}).")
             if run and run["ai"]["code"] != "COMPLETE" and analyzed:
                 notes.append("AI 분석이 완료된 실행은 따로 있습니다. 그 의견은 이 실행의 분석이 아니므로 여기에 표시하지 않습니다.")
+            others = sum(r["scenario_id"] != wanted_scenario and r["state"] == RunState.COMPLETED for r in everything)
+            if others:
+                notes.append(f"다른 시나리오로 완료된 실행이 {others}건 있습니다. 이 보고서에는 섞지 않습니다.")
             rows[slot] = {
+                "scenario_id": wanted_scenario, "scenario_label": scenario_name(wanted_scenario),
                 "slot": slot, "label": target_name(SLOTS[slot]), "target_id": SLOTS[slot], "run_id": run and run["run_id"], "rule": rule, "rule_label": label,
                 "latest_run_id": completed[0]["run_id"] if completed else None, "latest_analyzed_run_id": analyzed[0]["run_id"] if analyzed else None, "notes": notes,
             }
         return picked, [rows[s] for s in SLOTS]
 
     @staticmethod
-    def _chosen(slot: str, run_id: str, history: list[dict]) -> dict:
+    def _chosen(slot: str, run_id: str, history: list[dict], scenario_id: str) -> dict:
         run = next((r for r in history if r["run_id"] == run_id), None)
         if run is None:
             raise NotFound("RUN_NOT_IN_TARGET", f"{target_name(SLOTS[slot])}에서 선택한 실행을 찾을 수 없습니다.")
+        if run["scenario_id"] != scenario_id:
+            raise Conflict("SCENARIO_MISMATCH", f"{scenario_name(scenario_id)} 시나리오의 실행만 고를 수 있습니다. 시나리오가 다른 실행은 한 보고서에 섞지 않습니다.")
         if run["state"] not in REVIEWABLE_STATES:
             raise Conflict("REPORT_NOT_AVAILABLE", "종료된 실행만 통합 보고서에 넣을 수 있습니다.")
         return run
@@ -98,11 +117,14 @@ class IntegratedService:
             },
         }
 
-    def build(self, basis: str, chosen: dict[str, str | None]) -> dict:
-        picked, selection = self._select(basis, chosen)
+    def build(self, basis: str, chosen: dict[str, str | None], scenario_id: str = DEFAULT_SCENARIO) -> dict:
+        options = self._options()
+        if scenario_id not in {o["scenario_id"] for o in options}:
+            raise PolicyRejected("SCENARIO_NOT_SUPPORTED", "통합 보고서에서 지원하지 않는 시나리오입니다.")
+        picked, selection = self._select(basis, chosen, scenario_id)
         reports = {slot: self._reader.report(run["run_id"]) if run else None for slot, run in picked.items()}
         return {
-            "selection": {"basis": basis, "rule": BASES[basis], "targets": selection},
+            "selection": {"basis": basis, "rule": BASES[basis], "scenario_id": scenario_id, "scenario_label": scenario_name(scenario_id), "scenarios": options, "targets": selection},
             "targets": [self._entry(slot, reports[slot]) for slot in SLOTS],
             "comparison": self._comparison(picked, reports["after"]),
             "admin_review": ADMIN_REVIEW,

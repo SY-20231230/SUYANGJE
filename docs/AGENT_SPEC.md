@@ -28,8 +28,8 @@
 | YANGGWANG | 양광 | Yang Gwang | yanggwang.md | Commander | 활성 목표 |
 | MAEKCHEOLJANG | 맥철장 | Maek Cheoljang | maekcheoljang.md | Scout | 활성 목표 |
 | UMUNSUL | 우문술 | Umun Sul | umunsul.md | Vanguard | 활성 목표 |
-| NAEHOA | 내호아 | Nae Hoa | naehoa.md | Main Force | 미지원 |
-| UJUNGMUN | 우중문 | U Jungmun | ujungmun.md | Special Force | 미지원 |
+| NAEHOA | 내호아 | Nae Hoa | naehoa.md | Main Force | 미지원 (v0.2 Phase 2에서 활성화) |
+| UJUNGMUN | 우중문 | U Jungmun | ujungmun.md | Special Force | 미지원 (v0.2 Phase 3에서 활성화) |
 | BAEGU | 배구 | Bae Gu | baegu.md | Auditor | 활성 목표 |
 | GOKSAJEONG | 곡사정 | Goksa Jeong | goksajeong.md | Reporter | 활성 목표 |
 
@@ -108,11 +108,27 @@ flowchart TD
 
 ### 4.4 내호아 — NAEHOA (Main Force / LEVEL 3 본대)
 
-후속 버전의 승인된 복합 검증 결과에 대한 분석 역할이다. v0.1에서는 ID와 역할명만 등록하고 실행하지 않는다. 이후 상세 범위와 통제 정책은 별도로 검토한다.
+v0.1에서는 ID와 역할명만 등록했다. v0.2 Phase 2에서 활성화했다.
+
+**책임**
+- CHECK-006(복합 조건의 헤더 정책), CHECK-007(복합 조건의 접근 정책)의 완료 결과를 검토한다.
+- 정상 조건과 오류·거부 조건의 기대 동작과 관측을 구분해 설명한다.
+
+**입력·출력:** 우문술과 같은 형식. 해당 단계의 원본 기록만 받는다.
+
+**금지:** 여러 위반을 공격 경로로 연결하는 추정, 인증 우회 방법 제시, 새 입력이나 요청 제안.
 
 ### 4.5 우중문 — UJUNGMUN (Special Force / LEVEL 4 별동대)
 
-후속 격리 환경에서 수행한 제한된 보안·가용성 내구성 평가 결과를 해석하는 역할이다. v0.1에서는 실행 기능 및 활성 역할을 제공하지 않는다. 고강도 공격 또는 횟수 증가를 자율적으로 결정하지 않는다.
+v0.1에서는 실행 기능 및 활성 역할을 제공하지 않았다. v0.2 Phase 3에서 활성화했다.
+
+**책임**
+- CHECK-008(반복 응답의 일관성), CHECK-009(경계 입력 이후의 서비스 상태)의 완료 결과를 검토한다.
+- 고정된 순차 요청에서 관측한 범위만 설명한다.
+
+**입력·출력:** 우문술과 같은 형식. 해당 단계의 원본 기록만 받는다.
+
+**금지:** 요청 횟수나 강도를 늘리자는 제안, 부하 한계나 가용성 전체에 대한 추정, 오류를 내구성 결함으로 단정.
 
 ### 4.6 배구 — BAEGU (Auditor / 독립 감찰)
 
@@ -250,7 +266,7 @@ flowchart TD
 | AT-02 | 정찰대/선발대 검토자는 승인된 해당 단계의 결과만 해석한다. |
 | AT-03 | 배구의 초기 독립 검토와 수행 보고 대조가 별도로 기록된다. |
 | AT-04 | 의도적으로 제공한 안전한 예시의 근거 불일치에서 양광은 HOLD를 제안한다. |
-| AT-05 | 권한 없는 실행 요청 및 3·4단계 요청이 승인되지 않는다. |
+| AT-05 | 권한 없는 실행 요청 및 활성화되지 않은 3·4단계 요청이 승인되지 않는다. |
 | AT-06 | 보고서가 원본 사실과 AI의 추가 의견을 구별하고 모든 주요 판정의 근거를 참조한다. |
 | AT-07 | 모델 실패 및 사용량 한도에서 원본 결과가 유지된다. |
 | AT-08 | 재검증 결과 및 이전 실행 ID가 보존된다. |

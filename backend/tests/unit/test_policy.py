@@ -1,4 +1,5 @@
 import asyncio
+import dataclasses
 
 import httpx
 import pytest
@@ -7,7 +8,8 @@ from suyangje.domain.catalog import TargetFile
 from suyangje.domain.errors import PolicyRejected
 from suyangje.main import ROOT
 from suyangje.policy.approvals import APPROVAL_TTL_S, ApprovalStore, ApprovedScope
-from suyangje.policy.limits import LIMITS
+from suyangje.policy.budget import planned_requests
+from suyangje.policy.limits import LIMITS, SCENARIO_MAX_REQUESTS, limits_for
 from suyangje.policy.registry import ScenarioCatalog, TargetRegistry
 from suyangje.policy.scope import ScopedTransport, ScopeViolation
 
@@ -17,6 +19,15 @@ A = next(p for p in PROFILES if p.target_id == "LAB-CONTROL-A")
 
 def test_limits_are_the_documented_ones():
     assert (LIMITS.request_timeout_s, LIMITS.run_timeout_s, LIMITS.max_requests, LIMITS.max_concurrent_runs, LIMITS.max_retries) == (5, 30, 10, 1, 0)
+
+
+def test_only_the_all_levels_scenario_has_a_larger_request_limit():
+    assert dict(SCENARIO_MAX_REQUESTS) == {"SCN-ALL": 20}
+    for other in ("SCN-001", "SCN-002", "SCN-003", "SCN-004", "SCN-005", "scn-all", "SCN-ALL ", "", "x"):
+        assert limits_for(other) == LIMITS
+    assert limits_for("SCN-ALL") == dataclasses.replace(LIMITS, max_requests=20)  # nothing but the count differs
+    with pytest.raises(TypeError):
+        SCENARIO_MAX_REQUESTS["SCN-002"] = 20
 
 
 @pytest.mark.parametrize("url", ["http://example.com", "http://127.0.0.1:9999", "https://127.0.0.1:8102", "http://192.168.0.2:8102",
@@ -45,9 +56,7 @@ def test_scenarios_fit_the_request_budget():
     catalog, registry = ScenarioCatalog.load(ROOT / "config"), TargetRegistry(PROFILES)
     for s in catalog.scenarios.values():
         for t in s.target_ids:
-            p = registry.get(t).policies
-            planned = sum(x is not None for x in (p.service, p.headers, p.diagnostics, p.access)) + (len(p.inputs.cases) if p.inputs else 0)
-            assert planned <= LIMITS.max_requests
+            assert planned_requests(registry.get(t), s) <= limits_for(s.scenario_id).max_requests
 
 
 def test_approval_is_single_use_bound_and_short_lived():

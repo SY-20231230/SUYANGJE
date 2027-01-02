@@ -27,11 +27,12 @@ function Card({ agent }: { agent: Agent }) {
 export function AgentChart({ agents }: { agents: Agent[] }) {
   const by = Object.fromEntries(agents.map((a) => [a.agent_id, a]));
   const card = (id: string) => by[id] && <Card key={id} agent={by[id]} />;
+  const reviewers = agents.filter((a) => a.stage !== null).sort((a, b) => a.stage! - b.stage!);
   return (
     <div className="chart">
       <div className="rank top">{card("YANGGWANG")}</div>
       <div className="rank middle">
-        <div className="line"><h4>단계별 분석</h4><div className="cards">{["MAEKCHEOLJANG", "UMUNSUL", "NAEHOA", "UJUNGMUN"].map(card)}</div></div>
+        <div className="line"><h4>단계별 분석</h4><div className="cards">{reviewers.map((a) => card(a.agent_id))}</div></div>
         <div className="line audit"><h4>독립 감찰</h4><div className="cards">{card("BAEGU")}</div></div>
       </div>
       <div className="rank bottom">{card("GOKSAJEONG")}</div>

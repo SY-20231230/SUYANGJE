@@ -23,7 +23,7 @@ from pathlib import Path
 
 import httpx
 
-from suyangje.domain.agents import AGENTS, workflow_for
+from suyangje.domain.agents import AGENTS, WORKFLOW
 from suyangje.domain.contracts import AgentOutput
 from suyangje.domain.enums import AgentId, Phase
 from suyangje.domain.ids import digest
@@ -195,8 +195,8 @@ def run_review(args: argparse.Namespace) -> int:
     analysis = api.get(f"/runs/{args.run_id}/analysis")
     api.get(f"/runs/{args.run_id}/analysis-input")
     states = {(a["agent_id"], s["phase"]): s["state"] for a in analysis["agents"] for s in a["steps"]}
-    stages = {s for s, a in ((1, AgentId.MAEKCHEOLJANG), (2, AgentId.UMUNSUL)) if states[(a, Phase.REVIEW)] != "NOT_APPLICABLE"}
-    todo = [step for step in workflow_for(stages) if states[step] != "COMPLETED"]
+    # The server works out which roles the scenario's levels need; this script only follows it.
+    todo = [step for step in WORKFLOW if states[step] not in ("NOT_APPLICABLE", "COMPLETED")]
     if not args.confirm_send:
         print(f"마스킹된 결과를 Claude 서비스로 보내고 계정 사용량을 {len(todo)}회 소비합니다.")
         print("확인했다면 --confirm-send를 붙여 다시 실행하세요. 아무것도 보내지 않았습니다.")

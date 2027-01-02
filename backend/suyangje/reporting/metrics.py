@@ -2,7 +2,7 @@
 
 from ..domain.display import CHANGES, REFERENCE_CHANGES, check_name
 from ..domain.enums import Verdict
-from ..policy.fingerprint import changed_checks
+from ..policy.fingerprint import SAME_RULES, changed_checks
 from ..policy.scope import REVALIDATION_PAIRS
 
 
@@ -40,7 +40,8 @@ def _comparability(before: dict | None, after: dict | None) -> tuple[str, str | 
         changed = changed_checks(before["policy_snapshot"], after["policy_snapshot"])
         names = ", ".join(map(check_name, changed)) or "시나리오 또는 카탈로그 버전"
         return "NOT_COMPARABLE", f"두 실행의 정책이 달라 직접 비교할 수 없습니다. 달라진 정책: {names}", changed
-    if before["engine_version"] != after["engine_version"]:
+    versions = {before["engine_version"], after["engine_version"]}
+    if len(versions) > 1 and not versions <= SAME_RULES:
         return "LIMITED", f"판정 엔진 버전이 다릅니다 ({before['engine_version']} → {after['engine_version']}). 판정 변화는 참고용입니다.", []
     return "COMPARABLE", None, []
 
@@ -49,7 +50,8 @@ COMPARABILITY = {"COMPARABLE": "비교 가능", "LIMITED": "비교 근거 부족
 
 
 def compare(previous: dict, previous_results: list[dict], current: dict, current_results: list[dict],
-            previous_policy: dict | None = None, current_policy: dict | None = None) -> dict:
+            previous_policy: dict | None = None, current_policy: dict | None = None,
+            lab_doubt: list[str] | None = None) -> dict:
     pair = (previous["target_id"], current["target_id"])
     reason = None
     if (previous["scenario_id"], previous["scenario_version"]) != (current["scenario_id"], current["scenario_version"]):
@@ -63,6 +65,8 @@ def compare(previous: dict, previous_results: list[dict], current: dict, current
         state = "NOT_COMPARABLE"
     else:
         state, reason, changed = _comparability(previous_policy, current_policy)
+        if state == "COMPARABLE" and lab_doubt:
+            state, reason = "LIMITED", f"비교 근거 부족: {' 및 '.join(lab_doubt)} 실행이 끝난 직후 랩 구성이 승인할 때와 같은지 확인되지 않았습니다. 판정 변화는 참고용입니다."
     labels = CHANGES if state != "LIMITED" else REFERENCE_CHANGES
     before = {r["check_id"]: r["verdict"] for r in previous_results}
     after = {r["check_id"]: r["verdict"] for r in current_results}

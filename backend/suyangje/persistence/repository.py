@@ -11,7 +11,7 @@ from ..domain.enums import RunState, Verdict
 from ..domain.ids import digest, new_id, utc_now
 from ..policy.fingerprint import PolicyRecord
 from ..policy.registry import ScenarioCatalog, TargetRegistry
-from .migration import upgrade
+from .migration import MigrationError, upgrade
 
 _JSON_SUFFIX = "_json"
 
@@ -67,14 +67,23 @@ class Repository:
                     (t.target_id, t.name, t.configuration_version, t.scope_summary, int(t.enabled)),
                 )
             for r in scenarios.recommendations.values():
-                c.execute("INSERT OR IGNORE INTO recommendations VALUES (?,?,?,?,?)",
+                c.execute("INSERT INTO recommendations VALUES (?,?,?,?,?) ON CONFLICT (recommendation_id) DO NOTHING",
                           (r.recommendation_id, r.check_id, r.condition, r.description, scenarios.version))
             for s in scenarios.scenarios.values():
-                c.execute("INSERT OR IGNORE INTO scenarios VALUES (?,?,?,?)", (s.scenario_id, s.version, s.name, scenarios.version))
+                c.execute("INSERT INTO scenarios VALUES (?,?,?,?) ON CONFLICT (scenario_id, version) DO NOTHING", (s.scenario_id, s.version, s.name, s.catalog_version))
                 for pos, check_id in enumerate(s.check_ids, 1):
                     check = scenarios.check(check_id)
-                    c.execute("INSERT OR IGNORE INTO scenario_items VALUES (?,?,?,?,?,?)",
+                    c.execute("INSERT INTO scenario_items VALUES (?,?,?,?,?,?) ON CONFLICT (scenario_id, version, position) DO NOTHING",
                               (s.scenario_id, s.version, pos, check_id, check.stage, check.expected_behavior))
+                # Runs are read back against the stored plan, so one version may never mean two plans.
+                stored = c.execute("SELECT check_id, stage FROM scenario_items WHERE scenario_id=? AND version=? ORDER BY position", (s.scenario_id, s.version))
+                if [tuple(r) for r in stored] != [(i, scenarios.check(i).stage) for i in s.check_ids]:
+                    raise MigrationError(f"{s.scenario_id} v{s.version}의 점검 항목이 저장된 계획과 다릅니다. 항목을 바꾸려면 시나리오 버전을 올려야 합니다.")
+
+    def scenario_plan(self, scenario_id: str, version: str) -> list[tuple[str, int]]:
+        """Checks and levels as registered for that version, even if the current files no longer list it."""
+        rows = self._query("SELECT check_id, stage FROM scenario_items WHERE scenario_id=? AND version=? ORDER BY position", (scenario_id, version))
+        return [(r["check_id"], r["stage"]) for r in rows]
 
     def close_interrupted(self) -> int:
         """Runs left open by a crash become FAILED. They are never restarted."""
@@ -134,6 +143,10 @@ class Repository:
             c.execute("UPDATE validation_runs SET state=?, finished_at=?, duration_ms=?, request_count=?, stop_reason=? WHERE run_id=?",
                       (state, utc_now(), duration_ms, request_count, stop_reason, run_id))
 
+    def add_lab_recheck(self, run_id: str, outcome: str, approved: str, observed: str | None) -> None:
+        with self._tx() as c:
+            c.execute("INSERT INTO run_lab_rechecks VALUES (?,?,?,?,?)", (run_id, outcome, approved, observed, utc_now()))
+
     @staticmethod
     def _insert_result(c: sqlite3.Connection, run_id: str, check_id: str, stage: int, verdict: Verdict, expected: str,
                        observed: str, reason: str, duration_ms: int, recommendation_id: str | None, evidence: str) -> None:
@@ -153,6 +166,10 @@ class Repository:
     def policies(self, run_ids: list[str]) -> dict[str, dict]:
         marks = ",".join("?" * len(run_ids))
         return {r["run_id"]: r for r in self._query(f"SELECT * FROM run_policy_records WHERE run_id IN ({marks})", tuple(run_ids))}
+
+    def lab_rechecks(self, run_ids: list[str]) -> dict[str, dict]:
+        marks = ",".join("?" * len(run_ids))
+        return {r["run_id"]: r for r in self._query(f"SELECT * FROM run_lab_rechecks WHERE run_id IN ({marks})", tuple(run_ids))}
 
     def finished_steps(self, run_ids: list[str]) -> dict[str, dict]:
         """Per run: source of each completed agent step, and whether any task exists at all."""

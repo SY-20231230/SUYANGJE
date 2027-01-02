@@ -56,6 +56,18 @@ class IsolationGate:
             raise self._refuse("LAB_CHANGED", "격리를 확인한 뒤 랩 구성이 바뀌었습니다.")
         return attested
 
+    def recheck(self, target_id: str, approved: str) -> tuple[str, str | None]:
+        """After a run: is this still the lab that was approved? An expired attestation is not a lab change."""
+        try:
+            live = self._inspect()[target_id]
+        except LabUnavailable:
+            return "UNKNOWN", None
+        if live["isolated"] is True and live["fingerprint"] == approved:
+            return "MATCHED", live["fingerprint"]
+        if self._read(target_id)[1] == approved:
+            self._path.unlink(missing_ok=True)  # it vouches for the lab that is gone
+        return "CHANGED", live["fingerprint"]
+
     @staticmethod
     def _refuse(code: str, reason: str) -> PolicyRejected:
         return PolicyRejected(code, f"{reason} 프로젝트 폴더에서 {VERIFY_COMMAND} 명령으로 랩 격리를 다시 확인하세요. 요청을 전송하지 않았습니다.")

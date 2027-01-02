@@ -8,6 +8,7 @@ def render_integrated(data: dict) -> str:
     chosen = {s["slot"]: s for s in data["selection"]["targets"]}
     present = [t for t in data["targets"] if t["run"]]
     out = ["# SUYANGJE 통합 보안 검증 보고서", "", f"- 실행 선택 기준: {data['selection']['rule']}",
+           f"- 보완 전후 시나리오: {_named(data['selection']['scenario_label'], data['selection']['scenario_id'])}",
            f"- 관리자 검토 상태: {data['admin_review']['label']}. {data['admin_review']['detail']}"]
 
     lines = _table(["대상", "Run ID", "선택 이유", "검증 실행", "AI 분석", "감찰", "결론"], [
@@ -21,6 +22,7 @@ def render_integrated(data: dict) -> str:
         run, calls = t["run"], t["agent_calls"]
         results += ["", f"### {t['label']}", "", f"- 시나리오: {_named(run['display']['scenario'], run['scenario_id'])} v{run['scenario_version']}", f"- {counts_line(run['summary'])}",
                     f"- 시작(UTC): {run['started_at']} / 소요: {'N/A' if run['duration_ms'] is None else str(run['duration_ms']) + 'ms'}",
+                    f"- 실행 직후 랩 재대조: {run['lab_recheck']['label']}",
                     f"- {run['ai']['label']} / 호출 기록 {calls['total']}건 (실제 호출 {calls['actual']}, 완료 {calls['completed']}, 실패 {calls['failed']}, 보류 {calls['held']})",
                     f"- 결론: {_line(t['status']['conclusion']['detail'])}", "",
                     *_table(["검증 항목", "판정", "결론 영향", "이유", "최소 증거", "Evidence ID"], [

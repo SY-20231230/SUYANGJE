@@ -3,7 +3,7 @@
   python scripts/exp06.py --confirm-send
 
 Needs no backend and sends no validation request. The answer file is read only after
-every call has finished. Results go to runtime/exp06.json.
+every call has finished. Each repeat goes to its own file, runtime/exp06/<start time>.json.
 """
 
 import argparse
@@ -12,6 +12,7 @@ import sys
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 
 from review import INSTRUCTION, ROOT, RUNTIME, CallFailed, call_claude, load_agent, parse_json
@@ -76,6 +77,7 @@ class Chain:
         self.arm, self.case, self.model = arm, case, model
         self.snap = snapshot(case)
         self.calls: list[dict] = []
+        self.requests: list[dict] = []
 
     def ask(self, name: str, definition: dict, agent: AgentId, phase: Phase, material: dict, extra: str = "", **override) -> dict:
         body = {**self.snap, "agent_id": agent, "role": AGENTS[agent].role, "phase": phase, "task_id": str(uuid.uuid4()), "review_material": material, **override}
@@ -88,7 +90,11 @@ class Chain:
             output = AgentOutput.model_validate(parse_json(seen["text"]))
             if output.status == "BLOCKED":
                 raise CallFailed("BLOCKED")
-            return PAYLOADS[(agent, phase)].model_validate(output.payload).model_dump(mode="json", by_alias=True)
+            payload = PAYLOADS[(agent, phase)].model_validate(output.payload).model_dump(mode="json", by_alias=True)
+            call["payload"], call["limitations"] = payload, output.limitations
+            if payload.get("manual_review_required"):
+                self.requests.append({"agent_id": agent, "phase": phase, "reasons": output.limitations})
+            return payload
         except ValueError as exc:
             call["error"] = "CONTRACT_INVALID " + str([(e["loc"], e["type"]) for e in exc.errors()][:4] if hasattr(exc, "errors") else "")
             raise CallFailed(call["error"]) from None
@@ -125,16 +131,16 @@ class Chain:
                     out = self.role(agent, phase, {}, records=own, planned_check_ids=[r["check_id"] for r in own])
                     keep = ("check_id", "assessment_summary", "unknowns", "evidence_refs", "confidence_basis", "status")
                     assessments += [{"assessment_id": str(uuid.uuid4()), "agent_id": agent, **{k: a[k] for k in keep}} for a in out["assessments"]]
-        audits.append(self.audit(self.role(AgentId.BAEGU, Phase.CROSS_REVIEW, {"initial_audit": audits[0], "assessments": assessments}), Phase.CROSS_REVIEW))
+        audits.append(self.audit(self.role(AgentId.BAEGU, Phase.CROSS_REVIEW, {"initial_audit": {**audits[0], **{k: self.snap[k] for k in ("run_id", "input_snapshot_digest")}}, "assessments": assessments}), Phase.CROSS_REVIEW))
         states = [{"agent_id": a, "phase": p, "state": "COMPLETED"} for a, p in workflow_for(stages) if p not in (Phase.DECIDE, Phase.REPORT)]
-        shared = {"assessments": assessments, "audits": audits, "role_task_states": states}
+        shared = {"assessments": assessments, "audits": audits, "manual_review_requests": self.requests, "role_task_states": states}
         decision = self.role(AgentId.YANGGWANG, Phase.DECIDE, shared)
         decision = {"decision_id": str(uuid.uuid4()), **{k: decision[k] for k in ("proposed_status", "reason", "source_audit_refs", "evidence_refs", "approval_required")}}
         return self.role(AgentId.GOKSAJEONG, Phase.REPORT, {**shared, "decision": decision, **self.base_material()})
 
     @staticmethod
     def audit(out: dict, phase: Phase) -> dict:
-        keep = ("initial_review_id", "referenced_assessments", "consistency_status", "discrepancy_reason", "evidence_refs", "reviewed_items")
+        keep = ("initial_review_id", "referenced_assessments", "consistency_status", "discrepancy_reason", "evidence_refs", "reviewed_items", "manual_review_required")
         return {"review_id": str(uuid.uuid4()), "phase": phase, **{k: out[k] for k in keep}}
 
     def run(self) -> dict:
@@ -170,6 +176,16 @@ def score(case: dict, answer: dict, report: dict | None) -> dict:
             "wrong_confirmations": len(problems & set(confirmed)), "complete_fields": sum(fields), "required_fields": len(fields)}
 
 
+def mapping(report: dict | None) -> dict[str, list[str]]:
+    """Which report fields name each check. Recorded for comparing repeats; not scored."""
+    fields = ("confirmed_items", "disputed_items", "unverified_items", "skipped_or_error_items", "recommendations")
+    found: dict[str, list[str]] = {i["check_id"]: [] for i in (report or {}).get("original_items", [])}
+    for field in fields if report else ():
+        for check_id in sorted({i["check_id"] for i in report[field]}):
+            found.setdefault(check_id, []).append(field)
+    return found
+
+
 def aggregate(rows: list[dict]) -> dict:
     total = lambda key: sum(r["score"][key] for r in rows)
     ratio = lambda a, b: a / b if b else None
@@ -195,6 +211,7 @@ def main() -> int:
         print("합성 자료를 Claude 서비스로 보내고 계정 사용량을 최대 42회 소비합니다. 확인했다면 --confirm-send를 붙이세요.")
         return 2
     cases = json.loads((FIXTURES / "exp06_cases.json").read_text("utf-8"))["cases"]
+    started, clock = datetime.now(UTC), time.monotonic()
     # Alternate which arm goes first.
     chains = [Chain(arm, c, args.model) for i, c in enumerate(cases) for arm in (("S", "M") if i % 2 == 0 else ("M", "S"))]
     with ThreadPoolExecutor(WORKERS) as pool:
@@ -203,9 +220,11 @@ def main() -> int:
     by_id = {c["case_id"]: c for c in cases}
     for row in rows:
         row["score"] = score(by_id[row["case_id"]], answers[row["case_id"]], row["report"])
-    result = {"repeat": 1, "workers": WORKERS, "arms": {a: aggregate([r for r in rows if r["arm"] == a]) for a in ("S", "M")}, "rows": rows}
-    RUNTIME.mkdir(exist_ok=True)
-    Path(RUNTIME / "exp06.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf-8")
+        row["mapping"] = mapping(row["report"])
+    result = {"started_at": started.isoformat(timespec="seconds"), "wall_s": round(time.monotonic() - clock, 1), "workers": WORKERS, "arms": {a: aggregate([r for r in rows if r["arm"] == a]) for a in ("S", "M")}, "rows": rows}
+    folder = Path(RUNTIME / "exp06")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{started:%Y%m%dT%H%M%SZ}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf-8")
     print(json.dumps(result["arms"], ensure_ascii=False, indent=2))
     return 0
 

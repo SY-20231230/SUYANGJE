@@ -285,7 +285,13 @@
   "ai": {
    "code": "COMPLETE_NOT_ACTUAL",
    "label": "AI 분석 완료 (실제 호출 아님 포함)"
-  }
+  },
+  "lab_recheck": {
+   "outcome": "MATCHED",
+   "label": "일치",
+   "detail": "실행이 끝난 직후의 랩 구성이 승인할 때와 같습니다."
+  },
+  "max_requests": 10
  },
  "policy_plan": [
   {
@@ -1015,7 +1021,22 @@
    "ai_opinions": [],
    "disputed_items": [],
    "skipped_or_error_items": [],
-   "unverified_items": [],
+   "unverified_items": [
+    {
+     "check_id": "CHECK-002",
+     "reason": "헤더 누락인지 값 차이인지 | 알 수 없음",
+     "evidence_refs": [
+      "fceb0571-7260-47d5-b208-cd1602e6b207"
+     ]
+    },
+    {
+     "check_id": "CHECK-004",
+     "reason": "경계값\n## 가짜 제목 / 수용 뒤 처리 결과",
+     "evidence_refs": [
+      "8b673cb7-b19e-486a-81cd-6e5904a397d1"
+     ]
+    }
+   ],
    "recommendations": [
     {
      "check_id": "CHECK-002",
@@ -1070,7 +1091,7 @@
   "task_state": "COMPLETED"
  },
  "caveats": [
-  "이 결과는 고정된 CHECK-001~005 정책에 대한 관측이며 전체 보안 수준이나 침투 가능성을 뜻하지 않습니다.",
+  "이 결과는 승인된 고정 점검 항목에 대한 관측이며 전체 보안 수준이나 침투 가능성을 뜻하지 않습니다.",
   "AI 의견과 감찰은 같은 최소 증거를 해석한 것이며 별도로 수집한 증거가 아닙니다.",
   "SUYANGJE는 대상을 수정하지 않습니다. 권고는 관리자가 직접 적용한 뒤 재검증해야 합니다."
  ]

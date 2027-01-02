@@ -12,7 +12,9 @@
     "rule_label": "보완 후 실행이 재검증한 이전 실행",
     "latest_run_id": "3ff10bc5-07aa-4c6b-be57-bba1a7bbd03a",
     "latest_analyzed_run_id": null,
-    "notes": []
+    "notes": [],
+    "scenario_id": "SCN-002",
+    "scenario_label": "확장 보안 검증"
    },
    {
     "slot": "after",
@@ -23,7 +25,9 @@
     "rule_label": "최근 완료 실행",
     "latest_run_id": "9d2caef0-0096-4ec4-93f5-a32e7c0104b7",
     "latest_analyzed_run_id": null,
-    "notes": []
+    "notes": [],
+    "scenario_id": "SCN-002",
+    "scenario_label": "확장 보안 검증"
    },
    {
     "slot": "juice",
@@ -34,7 +38,21 @@
     "rule_label": "최근 완료 실행",
     "latest_run_id": "9331bf7d-6ecd-4872-a193-f6708ae62f1c",
     "latest_analyzed_run_id": null,
-    "notes": []
+    "notes": [],
+    "scenario_id": "SCN-001",
+    "scenario_label": "기본 보안 검증"
+   }
+  ],
+  "scenario_id": "SCN-002",
+  "scenario_label": "확장 보안 검증",
+  "scenarios": [
+   {
+    "scenario_id": "SCN-002",
+    "label": "확장 보안 검증"
+   },
+   {
+    "scenario_id": "SCN-003",
+    "label": "복합 보안 검증"
    }
   ]
  },
@@ -84,7 +102,13 @@
     "ai": {
      "code": "COMPLETE_NOT_ACTUAL",
      "label": "AI 분석 완료 (실제 호출 아님 포함)"
-    }
+    },
+    "lab_recheck": {
+     "outcome": "MATCHED",
+     "label": "일치",
+     "detail": "실행이 끝난 직후의 랩 구성이 승인할 때와 같습니다."
+    },
+    "max_requests": 10
    },
    "status": {
     "execution": {
@@ -298,7 +322,13 @@
     "ai": {
      "code": "NOT_RUN",
      "label": "AI 분석 미실행"
-    }
+    },
+    "lab_recheck": {
+     "outcome": "MATCHED",
+     "label": "일치",
+     "detail": "실행이 끝난 직후의 랩 구성이 승인할 때와 같습니다."
+    },
+    "max_requests": 10
    },
    "status": {
     "execution": {
@@ -455,7 +485,13 @@
     "ai": {
      "code": "NOT_RUN",
      "label": "AI 분석 미실행"
-    }
+    },
+    "lab_recheck": {
+     "outcome": "MATCHED",
+     "label": "일치",
+     "detail": "실행이 끝난 직후의 랩 구성이 승인할 때와 같습니다."
+    },
+    "max_requests": 10
    },
    "status": {
     "execution": {

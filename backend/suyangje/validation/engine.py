@@ -128,6 +128,15 @@ async def _run_check(check_id: str, profile: TargetProfile, gate: RequestGate) -
         return ev.evaluate_inputs(p.inputs, seen)
     if check_id == "CHECK-005" and p.access:
         return ev.evaluate_access(p.access, await gate.get(p.access.path))
+    if check_id == "CHECK-006" and (h := p.composite_headers):
+        return ev.evaluate_composite_headers(h, await gate.get(h.path, {h.parameter: h.normal_value}), await gate.get(h.path, {h.parameter: h.error_value}))
+    if check_id == "CHECK-007" and (a := p.composite_access):
+        return ev.evaluate_composite_access(a, await gate.get(a.path), await gate.get(a.path, {a.parameter: a.error_value}))
+    if check_id == "CHECK-008" and (r := p.repeat):
+        return ev.evaluate_repeated(r, profile.configuration_version, [await gate.get(r.path) for _ in range(r.count)])
+    if check_id == "CHECK-009" and (b := p.after_input):
+        given = await gate.get(b.path, {b.parameter: b.value})
+        return ev.evaluate_after_input(b, profile.configuration_version, given, await gate.get(b.status_path))
     return _not_applicable()
 
 
