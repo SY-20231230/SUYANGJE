@@ -52,7 +52,7 @@ def test_every_new_run_stores_what_it_was_judged_by(make, tmp_path):
     h = make(config=make_config(tmp_path / "c"))
     a = h.run("LAB-CONTROL-A")
     b = h.run("LAB-CONTROL-B", previous=a["run_id"])
-    assert a["policy"]["recorded"] and a["policy"]["policy_version"] == a["policy"]["label"] == "lab-policy-2" and a["policy"]["engine_version"]
+    assert a["policy"]["recorded"] and a["policy"]["policy_version"] == a["policy"]["label"] == "lab-policy-3" and a["policy"]["engine_version"]
     assert a["policy"]["criteria_hash"] == b["policy"]["criteria_hash"] and a["policy"]["target_config_hash"] != b["policy"]["target_config_hash"]
     row = db(h).execute("SELECT policy_snapshot_json, expected_json FROM run_policy_records WHERE run_id=?", (a["run_id"],)).fetchone()
     assert set(json.loads(row[0])["checks"]) == {f"CHECK-00{n}" for n in range(1, 6)} and "SUYANGJE-LAB" not in row[0]

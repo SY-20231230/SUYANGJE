@@ -85,7 +85,7 @@ class AnalysisExchange:
             material = {
                 "assessments": self._assessments(analysis),
                 "audits": self._audits(analysis),
-                "manual_review_requests": [{k: r[k] for k in ("agent_id", "phase")} for r in review_requests(analysis["tasks"])],
+                "manual_review_requests": [{"agent_id": r["agent_id"], "phase": r["phase"], "reasons": r["limitations"]} for r in review_requests(analysis["tasks"])],
                 "role_task_states": [
                     {"agent_id": a["agent_id"], "phase": s["phase"], "state": s["state"], "source_type": s["task"]["source_type"] if s["task"] else None}
                     for a in analysis["agents"] if a["supported"] for s in a["steps"]
@@ -262,6 +262,7 @@ class _Checker:
         self.analysis = analysis
         self.task = task
         self.complete = output.status == "COMPLETED"
+        self.limitations = [t for t in output.limitations if t.strip()]
         self.records = {r["check_id"]: r for r in snap["records"]}
         self.stages = exchange._reader.plan(exchange._reader.run(run_id))
         self.plan = list(self.stages)
@@ -335,6 +336,8 @@ class _Checker:
         rank = [Consistency.CONSISTENT, Consistency.UNVERIFIED, Consistency.DISPUTED]
         self.fail(rank.index(p.consistency_status) < rank.index(worst), "audit: 항목별 상태보다 낙관적인 전체 상태")
         self.fail(p.consistency_status is not Consistency.CONSISTENT and not p.discrepancy_reason, "audit: 불일치 사유 누락")
+        # A disagreement carries its own reason; a request on a consistent audit has nowhere else to say what to check.
+        self.fail(p.manual_review_required and not p.discrepancy_reason and not self.limitations, "audit: 관리자 확인을 요청했지만 limitations에 확인할 내용이 없음")
         self.fail(p.consistency_status is not Consistency.CONSISTENT and not p.manual_review_required, "audit: 불일치 또는 근거 부족인데 manual_review_required가 false")
 
     def _initial(self, p: AuditPayload) -> None:

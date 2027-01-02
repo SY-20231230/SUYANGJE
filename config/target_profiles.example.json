@@ -22,8 +22,8 @@
       "base_url": "http://127.0.0.1:8102",
       "configuration_version": "control-a-0.1.0",
       "enabled": true,
-      "policy_version": "lab-policy-2",
-      "scope_summary": "자체 통제 앱 A 구성, 로컬 전용, CHECK-001~007",
+      "policy_version": "lab-policy-3",
+      "scope_summary": "자체 통제 앱 A 구성, 로컬 전용, CHECK-001~009",
       "policies": {
         "CHECK-001": {
           "path": "/health",
@@ -112,6 +112,18 @@
           "denied_status": 401,
           "marker_id": "COMPOSITE-MARKER-01",
           "marker": "SUYANGJE-LAB-COMPOSITE-MARKER-01"
+        },
+        "CHECK-008": {
+          "path": "/health",
+          "count": 5,
+          "expected_status": 200
+        },
+        "CHECK-009": {
+          "path": "/validate",
+          "parameter": "quantity",
+          "value": "101",
+          "status_path": "/health",
+          "expected_status": 200
         }
       }
     },
@@ -121,8 +133,8 @@
       "base_url": "http://127.0.0.1:8103",
       "configuration_version": "control-b-0.1.0",
       "enabled": true,
-      "policy_version": "lab-policy-2",
-      "scope_summary": "자체 통제 앱 B 구성, 로컬 전용, CHECK-001~007",
+      "policy_version": "lab-policy-3",
+      "scope_summary": "자체 통제 앱 B 구성, 로컬 전용, CHECK-001~009",
       "policies": {
         "CHECK-001": {
           "path": "/health",
@@ -211,6 +223,18 @@
           "denied_status": 401,
           "marker_id": "COMPOSITE-MARKER-01",
           "marker": "SUYANGJE-LAB-COMPOSITE-MARKER-01"
+        },
+        "CHECK-008": {
+          "path": "/health",
+          "count": 5,
+          "expected_status": 200
+        },
+        "CHECK-009": {
+          "path": "/validate",
+          "parameter": "quantity",
+          "value": "101",
+          "status_path": "/health",
+          "expected_status": 200
         }
       }
     }

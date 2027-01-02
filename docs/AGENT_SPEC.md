@@ -29,7 +29,7 @@
 | MAEKCHEOLJANG | 맥철장 | Maek Cheoljang | maekcheoljang.md | Scout | 활성 목표 |
 | UMUNSUL | 우문술 | Umun Sul | umunsul.md | Vanguard | 활성 목표 |
 | NAEHOA | 내호아 | Nae Hoa | naehoa.md | Main Force | 미지원 (v0.2 Phase 2에서 활성화) |
-| UJUNGMUN | 우중문 | U Jungmun | ujungmun.md | Special Force | 미지원 (v0.2 Phase 3 예정) |
+| UJUNGMUN | 우중문 | U Jungmun | ujungmun.md | Special Force | 미지원 (v0.2 Phase 3에서 활성화) |
 | BAEGU | 배구 | Bae Gu | baegu.md | Auditor | 활성 목표 |
 | GOKSAJEONG | 곡사정 | Goksa Jeong | goksajeong.md | Reporter | 활성 목표 |
 
@@ -120,7 +120,7 @@ v0.1에서는 ID와 역할명만 등록했다. v0.2 Phase 2에서 활성화했�
 
 ### 4.5 우중문 — UJUNGMUN (Special Force / LEVEL 4 별동대)
 
-v0.1에서는 실행 기능 및 활성 역할을 제공하지 않는다. v0.2 Phase 3의 인수 확인 후 활성화한다.
+v0.1에서는 실행 기능 및 활성 역할을 제공하지 않았다. v0.2 Phase 3에서 활성화했다.
 
 **책임**
 - CHECK-008(반복 응답의 일관성), CHECK-009(경계 입력 이후의 서비스 상태)의 완료 결과를 검토한다.

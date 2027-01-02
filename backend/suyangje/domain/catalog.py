@@ -12,7 +12,7 @@ class Strict(BaseModel):
 class CheckDef(Strict):
     check_id: str
     name: str
-    stage: int = Field(ge=1, le=3)  # LEVEL 4 is not active yet
+    stage: int = Field(ge=1, le=4)
     purpose: str
     expected_behavior: str
     recommendation_id: str | None
@@ -110,6 +110,22 @@ class CompositeAccessPolicy(Strict):
     marker: str
 
 
+class RepeatPolicy(Strict):
+    """One status request sent five times in a row. The count is part of the approved check, not a setting."""
+    path: str
+    count: Literal[5]
+    expected_status: int
+
+
+class AfterInputPolicy(Strict):
+    """One fixed boundary input, then one look at the service status."""
+    path: str
+    parameter: str
+    value: str = Field(pattern=r"^\d{1,3}$")
+    status_path: str
+    expected_status: int
+
+
 class Policies(Strict):
     service: ServicePolicy = Field(alias="CHECK-001")
     headers: HeaderPolicy | None = Field(default=None, alias="CHECK-002")
@@ -118,10 +134,12 @@ class Policies(Strict):
     access: AccessPolicy | None = Field(default=None, alias="CHECK-005")
     composite_headers: CompositeHeaderPolicy | None = Field(default=None, alias="CHECK-006")
     composite_access: CompositeAccessPolicy | None = Field(default=None, alias="CHECK-007")
+    repeat: RepeatPolicy | None = Field(default=None, alias="CHECK-008")
+    after_input: AfterInputPolicy | None = Field(default=None, alias="CHECK-009")
 
     def paths(self) -> set[str]:
-        declared = (self.service, self.headers, self.diagnostics, self.inputs, self.access, self.composite_headers, self.composite_access)
-        return {p.path for p in declared if p is not None}
+        declared = (self.service, self.headers, self.diagnostics, self.inputs, self.access, self.composite_headers, self.composite_access, self.repeat, self.after_input)
+        return {p.path for p in declared if p is not None} | ({self.after_input.status_path} if self.after_input else set())
 
 
 class TargetProfile(Strict):

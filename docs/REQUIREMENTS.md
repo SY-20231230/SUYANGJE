@@ -33,7 +33,7 @@ SUYANGJE v0.1은 사전 승인된 로컬 테스트 환경과 고정 검증 항�
 | MAEKCHEOLJANG | 맥철장 | Maek Cheoljang | maekcheoljang.md | 1단계 결과 해석 및 정리 | 활성 목표 |
 | UMUNSUL | 우문술 | Umun Sul | umunsul.md | 2단계 결과 해석 및 정리 | 활성 목표 |
 | NAEHOA | 내호아 | Nae Hoa | naehoa.md | 복합 검증 결과 평가 | 미지원 (v0.2 Phase 2에서 활성화) |
-| UJUNGMUN | 우중문 | U Jungmun | ujungmun.md | 안정성 검증 결과 평가 | v0.2 예정, 현재 미지원 |
+| UJUNGMUN | 우중문 | U Jungmun | ujungmun.md | 안정성 검증 결과 평가 | 미지원 (v0.2 Phase 3에서 활성화) |
 | BAEGU | 배구 | Bae Gu | baegu.md | 독립적인 증거 검토 및 결과 감찰 | 활성 목표 |
 | GOKSAJEONG | 곡사정 | Goksa Jeong | goksajeong.md | 근거 기반 종합 보고와 개선 권고 | 활성 목표 |
 
@@ -99,7 +99,7 @@ SUYANGJE v0.1은 사전 승인된 로컬 테스트 환경과 고정 검증 항�
 | LAB-CONTROL-A | 비교용 앱의 사전 정의된 정책 미충족 구성 |
 | LAB-CONTROL-B | 같은 앱의 정책 강화 구성 |
 
-검증 카탈로그: CHECK-001 서비스 상태, CHECK-002 보안 헤더, CHECK-003 불필요한 진단 정보 노출, CHECK-004 무해한 입력값의 유효성 정책, CHECK-005 고정된 보호 기능의 접근 정책. SCN-001과 SCN-002의 기존 정의를 유지한다. v0.2에서 추가한 CHECK-006~007과 SCN-003, 추가할 CHECK-008~009와 SCN-004는 VALIDATION_SCENARIOS에 정의한다. 에이전트는 테스트 항목과 결과를 설명할 수 있으나 임의 대상 또는 새 실행 코드를 생성하지 않는다.
+검증 카탈로그: CHECK-001 서비스 상태, CHECK-002 보안 헤더, CHECK-003 불필요한 진단 정보 노출, CHECK-004 무해한 입력값의 유효성 정책, CHECK-005 고정된 보호 기능의 접근 정책. SCN-001과 SCN-002의 기존 정의를 유지한다. v0.2에서 추가한 CHECK-006~009와 SCN-003/004는 VALIDATION_SCENARIOS에 정의한다. 에이전트는 테스트 항목과 결과를 설명할 수 있으나 임의 대상 또는 새 실행 코드를 생성하지 않는다.
 
 ## 6. 양광의 상태 및 판단 정책
 

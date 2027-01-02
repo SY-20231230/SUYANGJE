@@ -16,7 +16,7 @@
 | L1 | 정찰대 (Scout) | 등록 대상의 응답 상태 및 기본 보안 정책 확인 | 구현 |
 | L2 | 선발대 (Vanguard) | 통제된 테스트 앱에서 개별 입력·접근 정책 확인 | 구현 |
 | L3 | 본대 (Main Force) | 오류·거부 조건에서 고정 정책이 함께 유지되는지 확인 | 미지원 (v0.2에서 구현) |
-| L4 | 30만 별동대 (Special Expeditionary Force) | 고정 횟수의 순차 요청에서 응답이 일관되는지 확인 | 미지원 (v0.2 Phase 3 예정) |
+| L4 | 30만 별동대 (Special Expeditionary Force) | 고정 횟수의 순차 요청에서 응답이 일관되는지 확인 | 미지원 (v0.2에서 구현) |
 
 v0.1의 실제 HTTP 요청 및 응답 분석은 일반 검증 프로그램이 수행한다. AI 에이전트는 완료된 결과 및 최소 증거를 검토한다. 그 과정에서 임의 대상 탐색, 우회, 침투 코드 생성·실행, 대규모 부하 및 파괴적 행위는 지원하지 않는다. 본대와 별동대는 v0.1에서 실행 항목으로 등록하지 않으며, v0.2에서 5.1절의 고정 항목으로만 추가한다. 자동 보완 및 파일 변경도 수행하지 않는다.
 
@@ -53,7 +53,7 @@ GitHub URL은 다운로드 및 출처 확인 목적이며 외부 서비스의 �
 | SCN-001 | Juice Shop 기본 진단 | LAB-JUICE | CHECK-001 → CHECK-002 → CHECK-003 |
 | SCN-002 | 정책 검증 비교 실험 | LAB-CONTROL-A, LAB-CONTROL-B | CHECK-001 → CHECK-002 → CHECK-003 → CHECK-004 → CHECK-005 |
 | SCN-003 (v0.2) | 복합 정책 검증 | LAB-CONTROL-A, LAB-CONTROL-B | CHECK-001 → CHECK-006 → CHECK-007 |
-| SCN-004 (v0.2 Phase 3, 현재 미지원) | 순차 안정성 검증 | LAB-CONTROL-A, LAB-CONTROL-B | CHECK-001 → CHECK-008 → CHECK-009 |
+| SCN-004 (v0.2) | 순차 안정성 검증 | LAB-CONTROL-A, LAB-CONTROL-B | CHECK-001 → CHECK-008 → CHECK-009 |
 
 SCN-001에서 정해진 정책이나 관측 조건을 알 수 없다면 해당 항목을 SKIPPED 또는 INCONCLUSIVE 처리하고 이유를 표시한다. 해당 도구가 Juice Shop의 전체 취약점이나 침투 가능성을 측정한 것은 아니다.
 
@@ -75,6 +75,9 @@ SCN-002는 정책 미적용 및 강화 구성에 동일한 항목과 동일한 �
 | SCN-003 (v0.2) | 복합 보안 검증 |
 | CHECK-006 (v0.2) | 복합 조건 헤더 검증 |
 | CHECK-007 (v0.2) | 복합 조건 접근 제어 검증 |
+| SCN-004 (v0.2) | 순차 안정성 검증 |
+| CHECK-008 (v0.2) | 반복 응답 일관성 검증 |
+| CHECK-009 (v0.2) | 경계 입력 이후 상태 검증 |
 
 보완 전과 보완 후는 처음부터 다르게 구성한 두 통제 앱이며, SUYANGJE가 자동으로 보완한 결과가 아니다.
 
@@ -170,7 +173,7 @@ SCN-002는 정책 미적용 및 강화 구성에 동일한 항목과 동일한 �
 
 ## 5.1 v0.2 추가 검증 항목
 
-CHECK-006/007은 Phase 2에서 구현했다. CHECK-008/009는 승인된 설계이며 아직 실행할 수 없고, 경로와 표시 이름은 구현 단계에서 확정한다. 기존 한도와 GET 전용 규칙을 그대로 따르고, 항목별 요청 수를 실행 중에 늘리지 않는다.
+CHECK-006/007은 Phase 2, CHECK-008/009는 Phase 3에서 구현했다. 기존 한도와 GET 전용 규칙을 그대로 따르고, 항목별 요청 수를 실행 중에 늘리지 않는다.
 
 | Check ID | 단계 | 요청 | 검증 | PASS | FINDING | INCONCLUSIVE |
 |---|---|---:|---|---|---|---|
@@ -198,6 +201,17 @@ LEVEL 3에서 확정한 고정 값은 다음과 같다.
 - 한 조건에서 위반을 관측하면 다른 조건이 재현되지 않았더라도 FINDING이다. 위반을 관측하지 못했고 재현되지 않은 조건이 있으면 INCONCLUSIVE다.
 - 두 요청 사이에 중지되거나 한도에 도달하면 한 조건만으로 판정하지 않고 INCONCLUSIVE로 둔다.
 - 프로필에 정책이 없으면 요청 없이 SKIPPED로 둔다.
+
+LEVEL 4에서 확정한 고정 값은 다음과 같다. 통제 앱의 기존 경로만 쓴다.
+
+| Check ID | 요청 (순서대로) | 기대 |
+|---|---|---|
+| CHECK-008 | `GET /health` 5회 | 5건 모두 상태 코드 200이고 등록 구성과 일치 |
+| CHECK-009 | `GET /validate?quantity=101`, `GET /health` | 경계 입력의 수용 또는 거절이 분명하고, 이후 상태 확인이 상태 코드 200이며 등록 구성과 일치 |
+
+- 반복 횟수 5는 스키마에 고정되어 프로필로 바꿀 수 없다.
+- CHECK-009는 경계 입력을 수용한 것이 옳은지 판단하지 않는다. 이는 CHECK-004의 책임이므로 입력을 모두 수용하는 A도 이후 상태가 유지되면 PASS다.
+- CHECK-009에서 이후 상태가 기대와 다르면 경계 입력의 응답이 모호하더라도 FINDING이다. 입력이 원인이라고 확정하지 않는다.
 
 | 기대 결과 (측정 전) | A | B |
 |---|---|---|
@@ -343,7 +357,7 @@ FINDING에 대해 설명과 권고를 연결한다. ERROR는 운영 또는 실�
 | LEVEL 1 | CHECK-001~003 | 맥철장 MAEKCHEOLJANG | 양광 YANGGWANG / 배구 BAEGU / 곡사정 GOKSAJEONG | 구현 목표 |
 | LEVEL 2 | CHECK-004~005 | 우문술 UMUNSUL | 양광 YANGGWANG / 배구 BAEGU / 곡사정 GOKSAJEONG | 구현 목표 |
 | LEVEL 3 | CHECK-006~007 | 내호아 NAEHOA | 양광 YANGGWANG / 배구 BAEGU / 곡사정 GOKSAJEONG | v0.2에서 지원 |
-| LEVEL 4 | CHECK-008~009 | 우중문 UJUNGMUN | 양광 YANGGWANG / 배구 BAEGU / 곡사정 GOKSAJEONG | 미지원 (v0.2 Phase 3 예정) |
+| LEVEL 4 | CHECK-008~009 | 우중문 UJUNGMUN | 양광 YANGGWANG / 배구 BAEGU / 곡사정 GOKSAJEONG | v0.2에서 지원 |
 
 ### 13.1 시나리오별 분석 워크플로
 

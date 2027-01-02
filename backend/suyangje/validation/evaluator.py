@@ -7,7 +7,18 @@ booleans leave this module.
 import json
 from dataclasses import dataclass
 
-from ..domain.catalog import AccessPolicy, CompositeAccessPolicy, CompositeHeaderPolicy, DiagnosticPolicy, HeaderPolicy, InputCase, InputPolicy, ServicePolicy
+from ..domain.catalog import (
+    AccessPolicy,
+    AfterInputPolicy,
+    CompositeAccessPolicy,
+    CompositeHeaderPolicy,
+    DiagnosticPolicy,
+    HeaderPolicy,
+    InputCase,
+    InputPolicy,
+    RepeatPolicy,
+    ServicePolicy,
+)
 from ..domain.enums import Verdict
 
 
@@ -150,3 +161,35 @@ def evaluate_composite_access(policy: CompositeAccessPolicy, plain: Observation,
     if unclear:
         return Outcome(Verdict.INCONCLUSIVE, "응답의 의미가 모호함", f"상태 코드만으로 접근 정책을 확정할 수 없음: {', '.join(unclear)}", evidence)
     return Outcome(Verdict.PASS, "두 조건 모두 비인증 요청 거부", "기본 요청과 범위 밖 입력 요청을 모두 거부했고 보호 표식이 노출되지 않음", evidence)
+
+
+def _status_met(expected_status: int, configuration_version: str, obs: Observation) -> bool:
+    return obs.status == expected_status and _json_object(obs.body).get("configuration_version") == configuration_version
+
+
+def evaluate_repeated(policy: RepeatPolicy, configuration_version: str, seen: list[Observation]) -> Outcome:
+    """Only a mix of expected and unexpected answers is a finding. All unexpected is a service problem, like CHECK-001."""
+    if any(obs.is_redirect for obs in seen):
+        return REDIRECT
+    met = [_status_met(policy.expected_status, configuration_version, obs) for obs in seen]
+    evidence = f"기대 상태 코드 {policy.expected_status}과 등록 구성. " + ", ".join(
+        f"{n}회 상태 코드 {obs.status} 일치 {_yes(ok)}" for n, (obs, ok) in enumerate(zip(seen, met, strict=True), 1))
+    wrong = [f"{n}회" for n, ok in enumerate(met, 1) if not ok]
+    if len(wrong) == len(seen):
+        return Outcome(Verdict.ERROR, "순차 응답이 모두 기대와 다름", "응답이 일관되게 기대와 달라 서비스 상태 문제로 봄. 일관성 위반으로 분류하지 않음", evidence)
+    if wrong:
+        return Outcome(Verdict.FINDING, f"순차 응답 {len(wrong)}/{len(seen)}건이 기대와 다름", f"같은 요청의 응답이 일관되지 않음: {', '.join(wrong)}", evidence)
+    return Outcome(Verdict.PASS, f"순차 응답 {len(seen)}건 모두 기대와 일치", "같은 요청의 응답이 고정된 횟수 안에서 일관됨", evidence)
+
+
+def evaluate_after_input(policy: AfterInputPolicy, configuration_version: str, given: Observation, after: Observation) -> Outcome:
+    """Whether the input itself was judged correctly is CHECK-004's question; here it only has to have a clear meaning."""
+    if given.is_redirect or after.is_redirect:
+        return REDIRECT
+    meaning, met = classify_input(given), _status_met(policy.expected_status, configuration_version, after)
+    evidence = f"경계 입력 상태 코드 {given.status}, 처리 {meaning}; 이후 상태 확인 상태 코드 {after.status} (기대 {policy.expected_status}), 기대와 일치 {_yes(met)}"
+    if not met:
+        return Outcome(Verdict.FINDING, "경계 입력 이후 상태가 기대와 다름", "경계 입력을 보낸 뒤의 상태 응답이 기대와 다름. 입력이 원인인지는 이 기록만으로 확정하지 않음", evidence)
+    if meaning == "UNKNOWN":
+        return Outcome(Verdict.INCONCLUSIVE, "경계 입력 응답의 의미가 모호함", "경계 입력이 수용되었는지 거절되었는지 판별할 수 없음", evidence)
+    return Outcome(Verdict.PASS, "경계 입력 이후 상태 유지", "경계 입력을 처리한 뒤에도 상태 응답이 기대와 일치함", evidence)

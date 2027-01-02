@@ -201,7 +201,7 @@ def test_a_complete_review_is_stored_and_reported(h, run_a):
     conn.close()
 
 
-@pytest.mark.parametrize("target,scenario,calls", [("LAB-CONTROL-A", L3, 7), ("LAB-CONTROL-A", "SCN-002", 7), ("LAB-JUICE", "SCN-001", 6)])
+@pytest.mark.parametrize("target,scenario,calls", [("LAB-CONTROL-A", L3, 7), ("LAB-CONTROL-A", "SCN-002", 7), ("LAB-CONTROL-A", "SCN-004", 7), ("LAB-JUICE", "SCN-001", 6)])
 def test_script_calls_the_roles_the_server_named(h, monkeypatch, capsys, target, scenario, calls):
     run = h.run(target, scenario=scenario)["run_id"]
     called = []
@@ -211,7 +211,7 @@ def test_script_calls_the_roles_the_server_named(h, monkeypatch, capsys, target,
     assert review.run_review(args) == 2 and f"{calls}회" in capsys.readouterr().out and called == []
     args.confirm_send = True
     assert review.run_review(args) == 0 and len(called) == calls and h.get(f"/runs/{run}/report")["status"]["analysis"]["code"] == "COMPLETE"
-    assert (("NAEHOA", "REVIEW") in called) is (scenario == L3) and (("UMUNSUL", "REVIEW") in called) is (scenario == "SCN-002")
+    assert (("NAEHOA", "REVIEW") in called) is (scenario == L3) and (("UMUNSUL", "REVIEW") in called) is (scenario == "SCN-002") and (("UJUNGMUN", "REVIEW") in called) is (scenario == "SCN-004")
 
 
 @pytest.mark.parametrize("change", [lambda p: p["assessments"][0].update(status="UNVERIFIED"), lambda p: p["assessments"][0].update(status="DISPUTED")])
@@ -223,15 +223,3 @@ def test_reviewers_must_ask_for_a_check_when_evidence_is_lacking(h, run_a, chang
     env["output"]["payload"]["review_required"] = True
     submit(h, run_a, env)
     assert {i["effect"] for i in h.get(f"/runs/{run_a}/report")["open_items"] if i["source"] == "내호아"} == {"HOLD", "REVIEW"}
-
-
-def test_level_4_is_still_listed_as_unsupported(h):
-    listed = h.get("/scenarios")
-    assert listed["unsupported_levels"] == [{"level": 4, "name": "별동대", "agent": "우중문"}]
-    assert [s["scenario_id"] for s in listed["scenarios"]] == ["SCN-001", "SCN-002", "SCN-003"]
-
-
-def test_every_agent_file_names_the_active_range():
-    for f in (ROOT / ".claude/agents").glob("*.md"):
-        text = f.read_text("utf-8")
-        assert "SCN-001~003과 CHECK-001~007" in text and "LEVEL 4(SCN-004)는 활성화되기 전까지" in text, f.name

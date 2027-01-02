@@ -26,7 +26,7 @@ AGENTS: dict[AgentId, AgentSpec] = {
         AgentSpec(AgentId.MAEKCHEOLJANG, "맥철장", "Maek Cheoljang", "SCOUT", "LEVEL 1 정찰대 결과 분석", (Phase.REVIEW,), 1),
         AgentSpec(AgentId.UMUNSUL, "우문술", "Umun Sul", "VANGUARD", "LEVEL 2 선발대 결과 분석", (Phase.REVIEW,), 2),
         AgentSpec(AgentId.NAEHOA, "내호아", "Nae Hoa", "MAIN_FORCE", "LEVEL 3 본대 결과 분석", (Phase.REVIEW,), 3),
-        AgentSpec(AgentId.UJUNGMUN, "우중문", "U Jungmun", "SPECIAL_FORCE", "LEVEL 4 별동대 (후속 버전)", (), 4, False),
+        AgentSpec(AgentId.UJUNGMUN, "우중문", "U Jungmun", "SPECIAL_FORCE", "LEVEL 4 별동대 결과 분석", (Phase.REVIEW,), 4),
         AgentSpec(AgentId.BAEGU, "배구", "Bae Gu", "AUDITOR", "독립 감찰과 후속 대조", (Phase.INITIAL, Phase.CROSS_REVIEW)),
         AgentSpec(AgentId.GOKSAJEONG, "곡사정", "Goksa Jeong", "REPORTER", "종합 보고와 개선 권고", (Phase.REPORT,)),
     )
@@ -39,6 +39,7 @@ WORKFLOW: tuple[tuple[AgentId, Phase], ...] = (
     (AgentId.MAEKCHEOLJANG, Phase.REVIEW),
     (AgentId.UMUNSUL, Phase.REVIEW),
     (AgentId.NAEHOA, Phase.REVIEW),
+    (AgentId.UJUNGMUN, Phase.REVIEW),
     (AgentId.BAEGU, Phase.CROSS_REVIEW),
     (AgentId.YANGGWANG, Phase.DECIDE),
     (AgentId.GOKSAJEONG, Phase.REPORT),

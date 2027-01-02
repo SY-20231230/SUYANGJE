@@ -11,6 +11,7 @@ def planned_requests(profile: TargetProfile, scenario: Scenario) -> int:
         "CHECK-001": 1, "CHECK-002": int(p.headers is not None), "CHECK-003": int(p.diagnostics is not None),
         "CHECK-004": len(p.inputs.cases) if p.inputs else 0, "CHECK-005": int(p.access is not None),
         "CHECK-006": 2 if p.composite_headers else 0, "CHECK-007": 2 if p.composite_access else 0,
+        "CHECK-008": p.repeat.count if p.repeat else 0, "CHECK-009": 2 if p.after_input else 0,
     }
     if not set(scenario.check_ids) <= set(costs):
         raise PolicyRejected("REQUEST_BUDGET_UNKNOWN", "요청 수를 미리 계산할 수 없는 검증 항목이 있습니다. 요청을 전송하지 않았습니다.")

@@ -304,7 +304,8 @@ def test_T034_request_is_shown_and_does_not_hold(h):
     submit_with(h, run, "MAEKCHEOLJANG", "REVIEW", lambda p: p.update(review_required=True))
     review_all(h, run, STEPS[3:6])
     told = role_input(h, run, "GOKSAJEONG", "REPORT")["review_material"]
-    assert told["manual_review_requests"] == [{"agent_id": "BAEGU", "phase": "INITIAL"}, {"agent_id": "MAEKCHEOLJANG", "phase": "REVIEW"}]
+    assert told["manual_review_requests"] == [
+        {"agent_id": "BAEGU", "phase": "INITIAL", "reasons": ["헤더 값을 직접 볼 것"]}, {"agent_id": "MAEKCHEOLJANG", "phase": "REVIEW", "reasons": []}]
     assert [a["manual_review_required"] for a in told["audits"]] == [True, False]
     review_all(h, run, STEPS[6:])
     r = h.get(f"/runs/{run}/report")
@@ -317,6 +318,28 @@ def test_T034_request_is_shown_and_does_not_hold(h):
     assert text.count("| 관리자 확인 요청 |") == 2 and "결론 보류" not in text
     entry = next(t for t in h.get("/reports/integrated")["targets"] if t["slot"] == "before")
     assert entry["open_items"] == r["open_items"]
+
+
+def test_T034_the_auditors_reasons_reach_the_commander_and_the_reporter(h):
+    run = h.run("LAB-CONTROL-A")["run_id"]
+    review_all(h, run, STEPS[:4])
+    asks = ["CHECK-002 관리자 확인 필요: 헤더 누락인지 값 불일치인지", "마스킹된 요약만 검토함"]
+    submit_with(h, run, "BAEGU", "CROSS_REVIEW", lambda p: p.update(manual_review_required=True), limitations=asks)
+    expected = [{"agent_id": "BAEGU", "phase": "CROSS_REVIEW", "reasons": asks}]
+    assert role_input(h, run, "YANGGWANG", "DECIDE")["review_material"]["manual_review_requests"] == expected
+    review_all(h, run, [("YANGGWANG", "DECIDE")])
+    assert role_input(h, run, "GOKSAJEONG", "REPORT")["review_material"]["manual_review_requests"] == expected
+    for agent, phase in (("BAEGU", "INITIAL"), ("MAEKCHEOLJANG", "REVIEW"), ("BAEGU", "CROSS_REVIEW")):
+        assert "manual_review_requests" not in role_input(h, run, agent, phase)["review_material"]  # reviewers stay unaware of each other's requests
+
+
+def test_T034_a_request_on_a_consistent_audit_must_say_what_to_check(h):
+    run = h.run("LAB-CONTROL-A")["run_id"]
+    review_all(h, run, STEPS[:1])
+    ask = lambda p: p.update(manual_review_required=True)
+    for empty in ((), (" ",)):
+        assert any("limitations" in d for d in submit_with(h, run, "BAEGU", "INITIAL", ask, 422, empty)["error"]["details"])
+    submit_with(h, run, "BAEGU", "INITIAL", ask, 201, ("직접 확인할 것",))
 
 
 @pytest.mark.parametrize("status", ["UNVERIFIED", "DISPUTED"])
@@ -377,8 +400,8 @@ def test_T034_agent_files_state_the_rules():
 def later_catalog(config):
     """What the next phases do: a new check and a new catalog version, nothing else."""
     def change(d):
-        d["catalog_version"] = "0.3.0"
-        d["checks"].append({**d["checks"][-1], "check_id": "CHECK-008", "recommendation_id": None})
+        d["catalog_version"] = "0.4.0"
+        d["checks"].append({**d["checks"][-1], "check_id": "CHECK-010", "recommendation_id": None})
     edit_json(config / "catalog.json", change)
 
 
@@ -389,15 +412,15 @@ def test_T035_new_checks_do_not_break_existing_runs(make, tmp_path, monkeypatch)
     review_all(h, a["run_id"])
     before = h.get(f"/runs/{a['run_id']}/report")
     later_catalog(config)
-    monkeypatch.setattr(registry, "APPROVED_CHECKS", registry.APPROVED_CHECKS | {"CHECK-008"})
+    monkeypatch.setattr(registry, "APPROVED_CHECKS", registry.APPROVED_CHECKS | {"CHECK-010"})
     h = make(config=config)
-    assert h.get("/scenarios")["catalog_version"] == "0.3.0" and h.get(f"/runs/{a['run_id']}/report") == before
+    assert h.get("/scenarios")["catalog_version"] == "0.4.0" and h.get(f"/runs/{a['run_id']}/report") == before
     b = h.run("LAB-CONTROL-B", previous=a["run_id"])
     assert b["catalog_version"] == "0.1.0" and b["policy"]["criteria_hash"] == a["policy"]["criteria_hash"]
     c = h.get(f"/runs/{b['run_id']}/comparison")["comparison"]
     assert c["comparability"] == "COMPARABLE" and c["improvement_rate"] == 1
     plan = h.get("/targets")["targets"][1]["plans"]["SCN-002"]
-    assert next(p for p in plan if p["check_id"] == "CHECK-008")["status"] == "OUT_OF_SCOPE"
+    assert next(p for p in plan if p["check_id"] == "CHECK-010")["status"] == "OUT_OF_SCOPE"
 
 
 @pytest.mark.parametrize("target,scenario,expected", [("LAB-JUICE", "SCN-001", "JUICE"), ("LAB-CONTROL-A", "SCN-002", "CONTROL"), ("LAB-CONTROL-B", "SCN-002", "CONTROL")])
@@ -454,7 +477,7 @@ def test_T036_only_runs_of_the_selected_scenario_are_used(two):
         assert {t["run"]["scenario_id"] for t in r["targets"]} == {scenario, "SCN-001"}
         assert any("다른 시나리오로 완료된 실행이 1건" in n for n in r["selection"]["targets"][0]["notes"])
         assert not any("더 최근에" in n for t in r["selection"]["targets"] for n in t["notes"])
-    assert [s["scenario_id"] for s in default["selection"]["scenarios"]] == ["SCN-002", "SCN-003", TEST_SCENARIO]
+    assert [s["scenario_id"] for s in default["selection"]["scenarios"]] == ["SCN-002", "SCN-003", "SCN-004", TEST_SCENARIO]
     text = h.http.get(f"/api/v1/reports/integrated/export?scenario={TEST_SCENARIO}").text
     assert at in text and a2 not in text
 
@@ -464,7 +487,7 @@ def test_T036_a_missing_scenario_is_empty_and_a_foreign_run_is_refused(two):
     at = two.run("LAB-CONTROL-A", TEST_SCENARIO)
     assert picks(h.get("/reports/integrated"))["before"] is None  # not filled with the other scenario's run
     assert h.get(f"/reports/integrated?before={at}", 409)["error"]["error_code"] == "SCENARIO_MISMATCH"
-    for scenario in ("SCN-001", "SCN-004", "x"):
+    for scenario in ("SCN-001", "SCN-005", "x"):
         assert h.get(f"/reports/integrated?scenario={scenario}", 403)["error"]["error_code"] == "SCENARIO_NOT_SUPPORTED"
 
 

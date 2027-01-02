@@ -72,5 +72,5 @@ def test_plan_separates_run_undefined_and_out_of_scope():
     juice = next(p for p in TargetFile.model_validate(RAW).targets if p.target_id == "LAB-JUICE")
     rows = {r["check_id"]: r for r in plan(juice, CATALOG.get("SCN-001", "0.1.0"), CATALOG)}
     assert {k: v["status"] for k, v in rows.items()} == {"CHECK-001": "RUN", "CHECK-002": "UNDEFINED", "CHECK-003": "UNDEFINED", "CHECK-004": "OUT_OF_SCOPE", "CHECK-005": "OUT_OF_SCOPE",
-                                                      "CHECK-006": "OUT_OF_SCOPE", "CHECK-007": "OUT_OF_SCOPE"}
+                                                      "CHECK-006": "OUT_OF_SCOPE", "CHECK-007": "OUT_OF_SCOPE", "CHECK-008": "OUT_OF_SCOPE", "CHECK-009": "OUT_OF_SCOPE"}
     assert "확인하지 않음" in rows["CHECK-001"]["expected_behavior"] and rows["CHECK-002"]["expected_behavior"] == NO_POLICY

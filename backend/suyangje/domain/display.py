@@ -1,11 +1,12 @@
 """Names shown to people. Screens and exports use these; every record, API call and AI input keeps the internal ID."""
 
 TARGETS = {"LAB-CONTROL-A": "보완 전", "LAB-CONTROL-B": "보완 후", "LAB-JUICE": "OWASP Juice Shop"}
-SCENARIOS = {"SCN-001": "기본 보안 검증", "SCN-002": "확장 보안 검증", "SCN-003": "복합 보안 검증"}
+SCENARIOS = {"SCN-001": "기본 보안 검증", "SCN-002": "확장 보안 검증", "SCN-003": "복합 보안 검증", "SCN-004": "순차 안정성 검증"}
 CHECKS = {
     "CHECK-001": "서비스 상태 확인", "CHECK-002": "보안 헤더 검증", "CHECK-003": "오류 응답 정보 노출 검증",
     "CHECK-004": "입력값 검증", "CHECK-005": "접근 제어 검증",
     "CHECK-006": "복합 조건 헤더 검증", "CHECK-007": "복합 조건 접근 제어 검증",
+    "CHECK-008": "반복 응답 일관성 검증", "CHECK-009": "경계 입력 이후 상태 검증",
 }
 VERDICTS = {"PASS": "통과", "FINDING": "정책 위반", "INCONCLUSIVE": "미판정", "SKIPPED": "미실행", "ERROR": "오류"}
 PLANS = {"RUN": "실행 예정", "UNDEFINED": "정책 미정의로 미실행 예정", "OUT_OF_SCOPE": "시나리오 범위 밖"}
