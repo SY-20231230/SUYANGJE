@@ -105,7 +105,7 @@ SUYANGJE 실행 중: http://127.0.0.1:5173
 
 ## 5. 정상 설치 확인
 
-1. 상태를 확인합니다. `status`는 `ok`, `version`은 `0.1.1`이어야 합니다.
+1. 상태를 확인합니다. `status`는 `ok`, `version`은 `0.2.0`이어야 합니다.
 
    ```powershell
    Invoke-RestMethod http://127.0.0.1:5173/api/v1/health

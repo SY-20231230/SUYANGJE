@@ -16,7 +16,7 @@ createRoot(document.getElementById("root")!).render(
       <header className="topbar">
         <NavLink to="/" className="brand"><b>SUYANGJE</b><span>수양제 보안 검증 관제</span></NavLink>
         <nav aria-label="주 메뉴"><NavLink to="/" end>관제 현황</NavLink><NavLink to="/execute">검증 실행</NavLink><NavLink to="/history">검증 이력</NavLink><NavLink to="/reports">통합 보고서</NavLink></nav>
-        <span className="scope">로컬 랩 전용 v0.1.1</span>
+        <span className="scope">로컬 랩 전용 v0.2.0</span>
       </header>
       <main>
         <Routes>

@@ -2,7 +2,7 @@
 
 from ..domain.display import CHANGES, REFERENCE_CHANGES, check_name
 from ..domain.enums import Verdict
-from ..policy.fingerprint import changed_checks
+from ..policy.fingerprint import SAME_RULES, changed_checks
 from ..policy.scope import REVALIDATION_PAIRS
 
 
@@ -40,7 +40,8 @@ def _comparability(before: dict | None, after: dict | None) -> tuple[str, str | 
         changed = changed_checks(before["policy_snapshot"], after["policy_snapshot"])
         names = ", ".join(map(check_name, changed)) or "시나리오 또는 카탈로그 버전"
         return "NOT_COMPARABLE", f"두 실행의 정책이 달라 직접 비교할 수 없습니다. 달라진 정책: {names}", changed
-    if before["engine_version"] != after["engine_version"]:
+    versions = {before["engine_version"], after["engine_version"]}
+    if len(versions) > 1 and not versions <= SAME_RULES:
         return "LIMITED", f"판정 엔진 버전이 다릅니다 ({before['engine_version']} → {after['engine_version']}). 판정 변화는 참고용입니다.", []
     return "COMPARABLE", None, []
 

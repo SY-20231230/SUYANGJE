@@ -16,8 +16,11 @@ from ..domain.ids import digest
 from ..validation.sanitizer import contains_secret
 from .registry import ScenarioCatalog
 
-# Changes when a rule that turns an observation into a verdict changes, not with every release.
-ENGINE_VERSION = "0.1.1"
+# The release whose rules turned the observations into verdicts. Stored with every run.
+ENGINE_VERSION = "0.2.0"
+# Releases that judge the same policy the same way: 0.2.0 only added CHECK-006~009. A release that changes
+# an existing rule must not be listed here, so that older runs are no longer compared with it directly.
+SAME_RULES = frozenset({"0.1.1", "0.2.0"})
 STATUS_ONLY = "사전 선언한 상태 코드로 응답 (대상 구성의 일치 여부는 확인하지 않음)"
 _FIRST_CHECKS = frozenset(f"CHECK-00{n}" for n in range(1, 6))  # v0.1 hashed these even when undeclared
 NO_POLICY = "정책이 정의되지 않아 기대 동작이 없음"

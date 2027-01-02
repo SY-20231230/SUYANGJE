@@ -1,6 +1,8 @@
 import pytest
 
+from suyangje import __version__
 from suyangje.domain.enums import Verdict as V
+from suyangje.policy.fingerprint import ENGINE_VERSION, SAME_RULES
 from suyangje.reporting.metrics import compare, summarize
 from suyangje.validation import evaluator as ev
 from suyangje.validation.evaluator import Observation
@@ -66,13 +68,21 @@ def test_only_finding_to_pass_counts_as_improved(after, change):
 
 @pytest.mark.parametrize("before,after,state,words", [
     (None, POLICY, "LIMITED", "이전 실행에 정책 이력이"), (POLICY, None, "LIMITED", "현재 실행에 정책 이력이"), (None, None, "LIMITED", "이전 및 현재"),
-    (POLICY, {**POLICY, "engine_version": "2"}, "LIMITED", "엔진"),
+    (POLICY, {**POLICY, "engine_version": "2"}, "LIMITED", "엔진"), ({**POLICY, "engine_version": "0.1.1"}, {**POLICY, "engine_version": "9.9.9"}, "LIMITED", "엔진"),
     (POLICY, {**POLICY, "criteria_hash": "sha256:b", "policy_snapshot": {"checks": {"CHECK-002": {"path": "/x"}}}}, "NOT_COMPARABLE", "보안 헤더 검증")])
 def test_no_improvement_is_confirmed_without_proof_of_the_same_policy(before, after, state, words):
     c = compare(_run(), [{"check_id": "CHECK-002", "verdict": "FINDING"}], _run(target_id="LAB-CONTROL-B"), [{"check_id": "CHECK-002", "verdict": "PASS"}], before, after)
     assert (c["comparability"], c["comparable"], c["improvement_rate"], c["confirmed_improvements"]) == (state, False, None, []) and words in c["reason"]
     assert c["items"][0]["previous_verdict"] == "FINDING" and "개선 확인" not in c["items"][0]["change_label"]
     assert ("참고" in c["items"][0]["change_label"]) == (state == "LIMITED")
+
+
+def test_runs_judged_by_v0_1_1_stay_comparable():
+    """0.2.0 added checks without touching the existing rules, so older runs keep their comparison."""
+    old, new = {**POLICY, "engine_version": "0.1.1"}, {**POLICY, "engine_version": ENGINE_VERSION}
+    c = compare(_run(), [{"check_id": "CHECK-002", "verdict": "FINDING"}], _run(target_id="LAB-CONTROL-B"), [{"check_id": "CHECK-002", "verdict": "PASS"}], old, new)
+    assert ENGINE_VERSION == __version__ == "0.2.0" and ENGINE_VERSION in SAME_RULES
+    assert (c["comparability"], c["improvement_rate"]) == ("COMPARABLE", 1.0)
 
 
 def test_service_pass_says_what_was_checked():
