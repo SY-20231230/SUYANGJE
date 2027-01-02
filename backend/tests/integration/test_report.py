@@ -43,7 +43,7 @@ def test_reviewer_unknowns_reach_every_output(h, run_a):
     found = {(i["check_id"], i["source"], i["text"]) for i in screen["open_items"]}
     assert found == {("CHECK-002", "맥철장", UNKNOWNS["CHECK-002"][0]), *(("CHECK-004", "우문술", u) for u in UNKNOWNS["CHECK-004"])}
     assert all(flat(u) in text for us in UNKNOWNS.values() for u in us)
-    assert screen["agent_report"]["summary"]["unverified_items"] == []  # the AI summary itself said nothing about them
+    assert {i["check_id"] for i in screen["agent_report"]["summary"]["unverified_items"]} == set(UNKNOWNS)
 
 
 def test_screen_json_and_markdown_agree(h, run_a):

@@ -59,6 +59,7 @@ def render(report: dict) -> str:
         f"- Run ID: `{run['run_id']}`", f"- 대상: {_named(run['display']['target'], run['target_id'])}",
         f"- 시나리오: {_named(run['display']['scenario'], run['scenario_id'])} v{run['scenario_version']}", f"- 승인 범위: {_line(run['approved_scope_summary'])}", f"- 실행 상태: {run['state']}",
         f"- 시작(UTC): {run['started_at']} / 소요: {run['duration_ms']}ms / 요청: {run['request_count']}건",
+        f"- 실행 직후 랩 재대조: {run['lab_recheck']['label']}. {run['lab_recheck']['detail']}",
         f"- 관리자 검토 상태: {report['admin_review']['label']}",
     ]
     axes = [("검증 실행", "execution"), ("AI 분석", "analysis"), ("감찰", "audit"), ("결론", "conclusion")]

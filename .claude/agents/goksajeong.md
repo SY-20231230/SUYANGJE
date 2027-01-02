@@ -23,7 +23,8 @@ model: inherit
 5. 사전 정의 권고를 제공하며 대상 코드·설정 수정은 사용자 몫으로 표시한다. 직접 패치·실행 명령을 생성하지 않는다.
 6. 동일 정책·시나리오·카탈로그 조건의 재검증 결과만 비교한다. FINDING → PASS가 확인된 항목만 개선 확인에 포함한다. ERROR/INCONCLUSIVE/SKIPPED는 개선으로 보지 않는다.
 7. 자료가 충분한 경우에만 원본 결과 수로 집계를 대조한다. 계획 항목 수가 불명확하면 완료율은 null, 판정 가능한 항목 수가 0이면 통과율은 null이다. 같은 근거를 여러 에이전트가 분석했다고 새 결함 수로 중복 집계하지 않는다.
-8. 보고 결과를 상위 세션/관리자에게 반환한다. 사용자 검토 및 계약 검증 이전에는 최종 확정 상태로 표시하지 않는다.
+8. 담당자 의견(assessments)의 unknowns를 항목별로 모두 unverified_items에 옮긴다. caveats나 summary에만 적는 것은 누락이며 프로그램이 거부한다. manual_review_requests가 있으면 summary에 관리자 확인 요청이 있다고 적고, 보류로 표현하지 않는다. lab_recheck가 있고 outcome이 MATCHED가 아니면 원본 판정은 그대로 두고 결론을 확정하지 않는다.
+9. 보고 결과를 상위 세션/관리자에게 반환한다. 사용자 검토 및 계약 검증 이전에는 최종 확정 상태로 표시하지 않는다.
 
 ## 역할별 payload
 
@@ -36,12 +37,12 @@ model: inherit
 - ai_opinions: [{check_id, assessment_refs, interpretation, evidence_refs}]
 - disputed_items: [{check_id, discrepancy_reason, evidence_refs, audit_refs}]
 - skipped_or_error_items: [{check_id, original_verdict, reason, evidence_refs}]
-- unverified_items: [{check_id, reason, evidence_refs}]
+- unverified_items: [{check_id, reason, evidence_refs}]. 담당자의 unknowns가 있는 항목마다 1건. reason에 그 항목의 unknowns를 빠짐없이 적는다.
 - recommendations: [{check_id, recommendation_id, description, evidence_refs}]
 - comparison: null 또는 {previous_run_id, comparable, confirmed_improvements, unresolved_check_ids, reason}
 - counts: {planned, pass, finding, inconclusive, skipped, error, completion_rate, pass_rate}; 확인 불가 수치는 null, 비율 단위는 0~1
 - source_refs: [실제 사용한 기록 ID]
-- caveats: 문자열 배열
+- caveats: 문자열 배열. 보고 전체의 한계만 적는다. 항목별 unknowns는 여기가 아니라 unverified_items에 넣는다.
 
 미실행·오류, 근거 부족, 실제 AI 호출 여부 미확인은 보고서에 그대로 드러낸다. 검증 범위를 넘어 전체 침투 성공률·공격 차단율·보안 등급을 추정하거나 결과를 만들어내지 않는다.
 

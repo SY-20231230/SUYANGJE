@@ -7,7 +7,7 @@ import { IntegratedView } from "../components/IntegratedView";
 import { ReportView } from "../components/ReportView";
 import { RunTable } from "../components/RunTable";
 import { RUN_STATE, kst, shortId } from "../components/format";
-import { SLOTS, TABS, readView, withBasis, withRun, writeView } from "../components/reports";
+import { SLOTS, TABS, readView, withBasis, withRun, withScenario, writeView } from "../components/reports";
 import { Empty, ErrorNotice, Loading, Notice, Panel } from "../components/ui";
 import type { Basis, Run, SelectedRun } from "../types/api";
 
@@ -37,15 +37,15 @@ function TargetTab({ selected, runs }: { selected: SelectedRun; runs: Run[] }) {
 export function ReportsPage() {
   const view = readView(useSearchParams()[0]);
   const navigate = useNavigate();
-  const key = JSON.stringify([view.basis, view.chosen]);
-  const report = useApi(`integrated:${key}`, (s) => api.integrated(view.basis, view.chosen, s));
+  const key = JSON.stringify([view.basis, view.scenario, view.chosen]);
+  const report = useApi(`integrated:${key}`, (s) => api.integrated(view.basis, view.scenario, view.chosen, s));
   const history = useApi("reports:runs", async (s) => Object.fromEntries(await Promise.all(["LAB-CONTROL-A", "LAB-CONTROL-B", "LAB-JUICE"].map(async (t, n) => [SLOTS[n], await api.targetRuns(t, s)] as const))));
   const rows = report.data?.selection.targets ?? [];
   const shown = view.tab === "all" ? rows : rows.filter((r) => r.slot === view.tab);
   const single = view.tab === "all" ? undefined : shown[0];
   // Downloads name the runs on screen, so a run that finishes meanwhile cannot change the file.
   const pinned = Object.fromEntries(rows.filter((r) => r.run_id).map((r) => [r.slot, r.run_id!]));
-  const url = (format: "markdown" | "json") => (single ? single.run_id && api.exportUrl(single.run_id, format) : rows.some((r) => r.run_id) && api.integratedExportUrl(view.basis, pinned, format));
+  const url = (format: "markdown" | "json") => (single ? single.run_id && api.exportUrl(single.run_id, format) : rows.some((r) => r.run_id) && api.integratedExportUrl(view.basis, view.scenario, pinned, format));
 
   return (
     <>
@@ -58,11 +58,18 @@ export function ReportsPage() {
         <div className="segments" role="group" aria-label="기본 선택 기준">{BASES.map(([basis, label]) => (
           <button key={basis} type="button" className="button small" aria-pressed={view.basis === basis} onClick={() => navigate(writeView(withBasis(view, basis)))}>{label}</button>
         ))}</div>
+        {report.data && report.data.selection.scenarios.length > 1 && (
+          <label>보완 전후 시나리오
+            <select value={view.scenario} onChange={(e) => navigate(writeView(withScenario(view, e.target.value)))}>
+              {report.data.selection.scenarios.map((s) => <option key={s.scenario_id} value={s.scenario_id}>{s.label}</option>)}
+            </select>
+          </label>
+        )}
         {shown.map((row) => (
-          <label key={row.slot}>{row.label}
+          <label key={row.slot}>{row.label} <small>{row.scenario_label}</small>
             <select value={view.chosen[row.slot] ?? ""} onChange={(e) => navigate(writeView(withRun(view, row.slot, e.target.value)))}>
               <option value="">자동 선택{row.run_id && !view.chosen[row.slot] ? `: ${shortId(row.run_id)} (${row.rule_label})` : ""}</option>
-              {(history.data?.[row.slot] ?? []).filter(selectable).map((r) => <option key={r.run_id} value={r.run_id}>{optionLabel(r)}</option>)}
+              {(history.data?.[row.slot] ?? []).filter((r) => selectable(r) && r.scenario_id === row.scenario_id).map((r) => <option key={r.run_id} value={r.run_id}>{optionLabel(r)}</option>)}
             </select>
           </label>
         ))}

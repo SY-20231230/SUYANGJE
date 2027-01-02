@@ -52,7 +52,7 @@ def plan(profile: TargetProfile, scenario: Scenario, scenarios: ScenarioCatalog)
     for check_id, check in sorted(scenarios.checks.items()):
         if check_id not in scenario.check_ids:
             status, expected = "OUT_OF_SCOPE", None
-        elif rules[check_id] is None:
+        elif rules.get(check_id) is None:
             status, expected = "UNDEFINED", NO_POLICY
         else:
             status = "RUN"
@@ -65,7 +65,7 @@ def plan(profile: TargetProfile, scenario: Scenario, scenarios: ScenarioCatalog)
 def policy_record(profile: TargetProfile, scenario: Scenario, scenarios: ScenarioCatalog) -> PolicyRecord:
     rules = _rules(profile.policies)
     snapshot = {
-        "scenario_id": scenario.scenario_id, "scenario_version": scenario.version, "catalog_version": scenarios.version,
+        "scenario_id": scenario.scenario_id, "scenario_version": scenario.version, "catalog_version": scenario.catalog_version,
         "checks": {c: rules[c] for c in scenario.check_ids},
     }
     if contains_secret(json.dumps([snapshot, profile.policy_version], ensure_ascii=False)):

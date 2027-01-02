@@ -18,6 +18,7 @@ from ..domain.errors import Conflict, ContractViolation, PolicyRejected
 from ..domain.ids import digest, new_id, utc_now
 from ..persistence.repository import Repository
 from ..policy.registry import ScenarioCatalog
+from ..reporting.compose import review_requests
 from ..validation.sanitizer import contains_secret
 from .reading import ReadService
 
@@ -36,7 +37,6 @@ class AnalysisExchange:
         run = self._reader.run(run_id)
         if run["state"] not in REVIEWABLE_STATES:
             raise Conflict("RUN_NOT_REVIEWABLE", "종료된 실행만 분석 자료로 내보낼 수 있습니다.")
-        scenario = self._scenarios.get(run["scenario_id"], run["scenario_version"])
         body = {
             "analysis_schema_version": SCHEMA_VERSION,
             "run_id": run_id,
@@ -48,7 +48,7 @@ class AnalysisExchange:
             "approved_scope_summary": run["approved_scope_summary"],
             "run_state": run["state"],
             "stop_reason": run["stop_reason"],
-            "planned_check_ids": scenario.check_ids,
+            "planned_check_ids": list(self._reader.plan(run)),
             "records": [
                 {
                     "check_id": r["check_id"], "stage": r["stage"], "original_verdict": r["verdict"],
@@ -59,6 +59,8 @@ class AnalysisExchange:
                 for r in self._repo.results(run_id)
             ],
         }
+        if run["lab_recheck"]["outcome"]:  # absent for older runs, whose snapshots must stay the same
+            body["lab_recheck"] = {k: run["lab_recheck"][k] for k in ("outcome", "detail")}
         if contains_secret(json.dumps(body, ensure_ascii=False)):
             raise PolicyRejected("SNAPSHOT_CONTAINS_SECRET", "민감한 형태의 값이 있어 분석 자료를 내보내지 않았습니다.")
         return {**body, "input_snapshot_digest": digest(body)}
@@ -70,7 +72,7 @@ class AnalysisExchange:
         spec = AGENTS[agent_id]
         if spec.stage is not None:
             snap["records"] = [r for r in snap["records"] if r["stage"] == spec.stage]
-            snap["planned_check_ids"] = [c for c in snap["planned_check_ids"] if self._scenarios.check(c).stage == spec.stage]
+            snap["planned_check_ids"] = [c for c, stage in self._reader.plan(self._reader.run(run_id)).items() if stage == spec.stage]
         analysis = self._reader.analysis(run_id)
         material: dict[str, Any] = {}
         if phase is Phase.ASSIGN:
@@ -83,6 +85,7 @@ class AnalysisExchange:
             material = {
                 "assessments": self._assessments(analysis),
                 "audits": self._audits(analysis),
+                "manual_review_requests": [{k: r[k] for k in ("agent_id", "phase")} for r in review_requests(analysis["tasks"])],
                 "role_task_states": [
                     {"agent_id": a["agent_id"], "phase": s["phase"], "state": s["state"], "source_type": s["task"]["source_type"] if s["task"] else None}
                     for a in analysis["agents"] if a["supported"] for s in a["steps"]
@@ -95,7 +98,7 @@ class AnalysisExchange:
             comparison = self._reader.comparison(run_id)
             material |= {
                 "decision": decision and {k: decision[k] for k in ("decision_id", "proposed_status", "reason", "source_audit_refs", "evidence_refs", "approval_required")},
-                "recommendation_catalog": [self._scenarios.recommendations[i].model_dump() for i in sorted(used)],
+                "recommendation_catalog": [self._scenarios.recommendations[i].model_dump() for i in sorted(used) if i in self._scenarios.recommendations],
                 "comparison": comparison and {k: comparison[k] for k in ("previous_run_id", "comparable", "reason", "confirmed_improvements", "unresolved_check_ids", "items")},
                 "counts": self._reader.run(run_id)["summary"],
             }
@@ -110,13 +113,16 @@ class AnalysisExchange:
     def _audits(analysis: dict) -> list[dict]:
         items = {t["task_id"]: (t["payload"] or {}).get("output") or {} for t in analysis["tasks"]}
         keys = ("review_id", "phase", "initial_review_id", "referenced_assessments", "consistency_status", "discrepancy_reason", "evidence_refs")
-        return [{**{k: a[k] for k in keys}, "reviewed_items": items[a["task_id"]].get("reviewed_items", [])} for a in analysis["audits"]]
+        return [{**{k: a[k] for k in keys}, "reviewed_items": items[a["task_id"]].get("reviewed_items", []),
+                 "manual_review_required": items[a["task_id"]].get("manual_review_required")} for a in analysis["audits"]]
 
     def _initial_audit(self, analysis: dict) -> dict:
         audits = [a for a in self._audits(analysis) if a["phase"] == Phase.INITIAL]
         if not audits:
             raise Conflict("INITIAL_AUDIT_MISSING", "배구의 최초 독립 감찰이 먼저 보존되어야 대조할 수 있습니다.")
-        return audits[-1]
+        source = next(t for t in analysis["tasks"] if t["task_id"] in {a["task_id"] for a in analysis["audits"] if a["review_id"] == audits[-1]["review_id"]})
+        # Without these the auditor cannot tell that both phases saw the same run, and asks for a manual check every time.
+        return {**audits[-1], "run_id": source["run_id"], "input_snapshot_digest": source["input_snapshot_digest"]}
 
     def _require_step(self, run_id: str, agent_id: AgentId, phase: Phase) -> None:
         if not AGENTS[agent_id].supported:
@@ -257,10 +263,12 @@ class _Checker:
         self.task = task
         self.complete = output.status == "COMPLETED"
         self.records = {r["check_id"]: r for r in snap["records"]}
-        self.plan = snap["planned_check_ids"]
+        self.stages = exchange._reader.plan(exchange._reader.run(run_id))
+        self.plan = list(self.stages)
         self.evidence = {e["evidence_id"]: r["check_id"] for r in snap["records"] for e in r["evidence"]}
         self.assessments = {a["assessment_id"]: a for a in analysis["assessments"]}
         self.audits = {a["review_id"]: a for a in analysis["audits"]}
+        self.with_unknowns = {a["check_id"] for a in analysis["assessments"] if a["unknowns"]}
         self.problems: list[str] = []
 
     def fail(self, condition: bool, message: str) -> None:
@@ -269,7 +277,7 @@ class _Checker:
 
     def run(self, payload: Any) -> list[str]:
         spec = AGENTS[self.task.agent_id]
-        self.scope = [c for c in self.plan if spec.stage is None or self.x._scenarios.check(c).stage == spec.stage]
+        self.scope = [c for c, stage in self.stages.items() if spec.stage in (None, stage)]
         getattr(self, "_" + self.task.phase.lower())(payload)
         return self.problems
 
@@ -325,6 +333,7 @@ class _Checker:
         rank = [Consistency.CONSISTENT, Consistency.UNVERIFIED, Consistency.DISPUTED]
         self.fail(rank.index(p.consistency_status) < rank.index(worst), "audit: 항목별 상태보다 낙관적인 전체 상태")
         self.fail(p.consistency_status is not Consistency.CONSISTENT and not p.discrepancy_reason, "audit: 불일치 사유 누락")
+        self.fail(p.consistency_status is not Consistency.CONSISTENT and not p.manual_review_required, "audit: 불일치 또는 근거 부족인데 manual_review_required가 false")
 
     def _initial(self, p: AuditPayload) -> None:
         self.fail(p.initial_review_id is not None or bool(p.referenced_assessments), "INITIAL: 수행 의견을 참조한 감찰은 독립 검토가 아님")
@@ -343,6 +352,12 @@ class _Checker:
             self.fail(not set(ids) <= set(self.plan), "decision: 승인 범위 밖 항목")
         self.fail(any(self.records.get(c, {}).get("original_verdict") not in (None, Verdict.SKIPPED) for c in p.pending_approved_check_ids),
                   "decision: 이미 점검한 항목을 남은 항목으로 표시")
+        self._keeps_unknowns(p.unverified_check_ids, "unverified_check_ids")
+
+    def _keeps_unknowns(self, listed: list[str], where: str) -> None:
+        """What a reviewer could not tell must survive every later summary (FR-028)."""
+        lost = sorted(self.with_unknowns - set(listed))
+        self.fail(self.complete and bool(lost), f"{where}: 담당자가 미확인 사항(unknowns)을 남긴 항목 누락: {', '.join(lost)}")
 
     def _report(self, p: ReportPayload) -> None:
         decision = self.analysis["decisions"][-1] if self.analysis["decisions"] else None
@@ -358,6 +373,7 @@ class _Checker:
         self.fail(any(i.check_id not in consistent for i in p.confirmed_items), "confirmed_items: 감찰로 확인되지 않은 주장")
         hidden = {c for c, r in self.records.items() if r["original_verdict"] in (Verdict.SKIPPED, Verdict.ERROR)}
         self.fail(self.complete and not hidden <= {i.check_id for i in p.skipped_or_error_items}, "skipped_or_error_items: 미실행·오류 항목 누락")
+        self._keeps_unknowns([i.check_id for i in p.unverified_items], "unverified_items")
         for r in p.recommendations:
             record = self.records.get(r.check_id)
             self.fail(record is None or record["recommendation_id"] != r.recommendation_id, f"recommendations {r.check_id}: 연결된 권고가 아님")

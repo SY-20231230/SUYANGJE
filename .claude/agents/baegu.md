@@ -39,7 +39,10 @@ model: inherit
 - discrepancy_reason: 문자열 또는 null
 - evidence_refs: [실제 evidence_id]
 - reviewed_items: [{check_id, original_verdict, consistency_status, discrepancy_reason, evidence_refs}]
-- manual_review_required: boolean
+- manual_review_required: boolean. 아래 기준으로만 정한다.
+  - true: (1) 전체 또는 항목 상태에 UNVERIFIED나 DISPUTED가 있음, (2) 원본 판정에 ERROR나 INCONCLUSIVE가 있음, (3) 제공된 기록만으로 답할 수 없지만 관리자가 직접 확인하면 답할 수 있는 구체적인 의문이 있음. 셋 중 하나에 해당하면 true로 하고, 무엇을 확인해야 하는지 limitations에 적는다.
+  - false: 위에 해당하지 않음. 같은 증거를 재해석했다는 점, 비파괴 점검의 일반적인 한계, 대상 전체의 안전을 보장하지 않는다는 점만으로는 true로 하지 않는다.
+  - true는 관리자 확인 요청이며 보류가 아니다. 보류가 필요하면 consistency_status를 UNVERIFIED 또는 DISPUTED로 표시한다. 둘 중 하나인데 false로 쓰면 프로그램이 거부한다.
 - independence_limit: 최초 의견 비노출 여부와 동일 원본 증거 기반이라는 한계
 
 '독립'이라는 단어만으로 감찰의 독립성을 증명하지 않는다. 상위 세션이 실제 컨텍스트 분리 및 초기 저장 과정을 관측·검증해야 하며 미확인 상태를 그대로 표시한다.

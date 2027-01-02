@@ -9,7 +9,7 @@ import { PlanList } from "./PlanList";
 import { ReportView } from "./ReportView";
 import integrated from "./integrated.fixture.json";
 import single from "./report.fixture.json";
-import { readView, withBasis, withRun, writeView } from "./reports";
+import { readView, withBasis, withRun, withScenario, writeView } from "./reports";
 
 const report = integrated as unknown as Integrated;
 const html = (node: React.ReactNode) => renderToStaticMarkup(<MemoryRouter>{node}</MemoryRouter>);
@@ -60,16 +60,17 @@ test("without policy history the change is only a reference and the rate is N/A"
 });
 
 test("the address keeps the tab, the rule and the chosen runs", () => {
-  expect(view("")).toEqual({ tab: "all", basis: "latest", chosen: {} });
-  expect(view("tab=nonsense&basis=best")).toEqual({ tab: "all", basis: "latest", chosen: {} });
-  for (const q of ["tab=before&basis=analyzed", "tab=juice&before=a1&juice=j1"]) expect(writeView(view(q))).toBe(`/reports?${q}`);
+  expect(view("")).toEqual({ tab: "all", basis: "latest", scenario: "SCN-002", chosen: {} });
+  expect(view("tab=nonsense&basis=best")).toEqual({ tab: "all", basis: "latest", scenario: "SCN-002", chosen: {} });
+  for (const q of ["tab=before&basis=analyzed", "tab=all&scenario=SCN-003&after=b1", "tab=juice&before=a1&juice=j1"]) expect(writeView(view(q))).toBe(`/reports?${q}`);
 });
 
 test("switching tabs keeps the selection; choosing and clearing a run changes only that target", () => {
   const chosen = withRun(withRun(view("tab=before"), "before", "a1"), "after", "b1");
-  expect(view(writeView({ ...chosen, tab: "after" }).split("?")[1])).toEqual({ tab: "after", basis: "latest", chosen: { before: "a1", after: "b1" } });
+  expect(view(writeView({ ...chosen, tab: "after" }).split("?")[1])).toEqual({ tab: "after", basis: "latest", scenario: "SCN-002", chosen: { before: "a1", after: "b1" } });
   expect(withRun(chosen, "before", "").chosen).toEqual({ after: "b1" });
-  expect(withBasis(chosen, "analyzed")).toEqual({ tab: "before", basis: "analyzed", chosen: {} });
+  expect(withBasis(chosen, "analyzed")).toEqual({ tab: "before", basis: "analyzed", scenario: "SCN-002", chosen: {} });
+  expect(withScenario(withRun(chosen, "juice", "j1"), "SCN-003")).toEqual({ tab: "before", basis: "latest", scenario: "SCN-003", chosen: { juice: "j1" } });
 });
 
 const guide: Guide = { available: true, expected_calls: 7, command: '.\\.venv\\Scripts\\python.exe scripts\\review.py run "663c1a24-799e" --confirm-send', steps: ["양광 ASSIGN", "배구 INITIAL"] };

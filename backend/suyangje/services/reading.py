@@ -1,12 +1,12 @@
 """Read models for the dashboard: run, results, analysis status and composed report."""
 
 from ..domain.agents import AGENTS, workflow_for
-from ..domain.display import AI_STATES, VERDICTS, check_name, failure_label, scenario_name, target_name
+from ..domain.display import AI_STATES, LAB_RECHECKS, VERDICTS, check_name, failure_label, scenario_name, target_name
 from ..domain.enums import ACTIVE_STATES, REVIEWABLE_STATES, AgentId, Consistency, Phase, ProposedStatus, RunState, SourceType, TaskState, Verdict
 from ..domain.errors import Conflict, NotFound
 from ..persistence.repository import Repository
 from ..policy.registry import ScenarioCatalog
-from ..reporting.compose import check_effects, open_items, status
+from ..reporting.compose import LAB_DOUBT, check_effects, open_items, status
 from ..reporting.metrics import compare, summarize
 
 CAVEATS = [
@@ -28,10 +28,17 @@ def _public_policy(row: dict | None) -> dict:
     return {"recorded": True, "label": row["policy_version"] or "버전 미선언", **{k: row[k] for k in keys}}
 
 
+def _public_recheck(row: dict | None) -> dict:
+    outcome = row and row["outcome"]
+    label, detail = LAB_RECHECKS[outcome]
+    return {"outcome": outcome, "label": label, "detail": detail}
+
+
 class ReadService:
     def __init__(self, repo: Repository, scenarios: ScenarioCatalog):
         self._repo = repo
         self._scenarios = scenarios
+        self._plans: dict[tuple[str, str], dict[str, int]] = {}
 
     def run(self, run_id: str) -> dict:
         run = self._repo.get_run(run_id)
@@ -42,6 +49,7 @@ class ReadService:
     def _with_summary(self, rows: list[dict]) -> list[dict]:
         ids = [r["run_id"] for r in rows]
         counts, policies, steps = self._repo.verdict_counts(ids), self._repo.policies(ids), self._repo.finished_steps(ids)
+        rechecks = self._repo.lab_rechecks(ids)
         out = []
         for run in rows:
             run.pop("approval_reference", None)  # spent, but no reason to expose it
@@ -50,6 +58,7 @@ class ReadService:
                 **run, "summary": summarize(run["planned_count"], counts.get(run_id, {})),
                 "display": {"target": target_name(run["target_id"]), "scenario": scenario_name(run["scenario_id"])},
                 "policy": _public_policy(policies.get(run_id)), "ai": self._ai_state(run, steps.get(run_id)),
+                "lab_recheck": _public_recheck(rechecks.get(run_id)),
             })
         return out
 
@@ -85,19 +94,26 @@ class ReadService:
             raise Conflict("RUN_NOT_FINISHED", "실행이 끝난 뒤 비교할 수 있습니다.")
         previous = self.run(current["previous_run_id"])
         policies = self._repo.policies([previous["run_id"], run_id])
-        result = compare(previous, self._repo.results(previous["run_id"]), current, self._repo.results(run_id), policies.get(previous["run_id"]), policies.get(run_id))
+        result = compare(previous, self._repo.results(previous["run_id"]), current, self._repo.results(run_id), policies.get(previous["run_id"]), policies.get(run_id),
+                         [name for name, r in (("이전", previous), ("현재", current)) if r["lab_recheck"]["outcome"] in LAB_DOUBT])
         return {**result, "previous_target": previous["display"]["target"], "current_target": current["display"]["target"],
                 "previous_policy": previous["policy"], "current_policy": current["policy"]}
 
     def stages(self, run: dict) -> set[int]:
-        scenario = self._scenarios.get(run["scenario_id"], run["scenario_version"])
-        return {self._scenarios.check(c).stage for c in scenario.check_ids}
+        return set(self.plan(run).values())
+
+    def plan(self, run: dict) -> dict[str, int]:
+        """Check ID to level, in order, as registered for the run's own scenario version."""
+        key = (run["scenario_id"], run["scenario_version"])
+        if key not in self._plans:
+            self._plans[key] = dict(self._repo.scenario_plan(*key))
+        return self._plans[key]
 
     def base_steps(self, run: dict) -> list[dict]:
         """The fixed procedure after ASSIGN, with the checks each role may see."""
-        plan = self._scenarios.get(run["scenario_id"], run["scenario_version"]).check_ids
+        plan = self.plan(run)
         return [
-            {"agent_id": a, "phase": p, "check_ids": [c for c in plan if AGENTS[a].stage in (None, self._scenarios.check(c).stage)]}
+            {"agent_id": a, "phase": p, "check_ids": [c for c, stage in plan.items() if AGENTS[a].stage in (None, stage)]}
             for a, p in workflow_for(self.stages(run)) if p is not Phase.ASSIGN
         ]
 
@@ -204,6 +220,8 @@ class ReadService:
             return ["검증 실행이 아직 끝나지 않았습니다."]
         if run["state"] != RunState.COMPLETED:
             reasons.append(f"실행이 정상 완료되지 않았습니다 ({run['state']}, {run['stop_reason']}).")
+        if run["lab_recheck"]["outcome"] in LAB_DOUBT:
+            reasons.append(run["lab_recheck"]["detail"])
         for r in self._repo.results(run["run_id"]):
             if r["verdict"] in (Verdict.ERROR, Verdict.INCONCLUSIVE):
                 reasons.append(f"{r['check_id']}의 원본 판정이 {r['verdict']}입니다.")

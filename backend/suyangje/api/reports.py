@@ -8,12 +8,13 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from ..domain.errors import Conflict
 from ..reporting.integrated_markdown import render_integrated
 from ..reporting.markdown import render
-from ..services.integrated import has_runs
+from ..services.integrated import DEFAULT_SCENARIO, has_runs
 from .deps import Svc
 
 router = APIRouter(prefix="/runs/{run_id}")
 integrated = APIRouter(prefix="/reports/integrated")
 RunId = Annotated[str | None, Query(min_length=1, max_length=80)]
+Scenario = Annotated[str, Query(min_length=1, max_length=80)]
 
 
 def _file(data: dict, markdown: str, name: str, format: str) -> Response:
@@ -23,14 +24,15 @@ def _file(data: dict, markdown: str, name: str, format: str) -> Response:
 
 
 @integrated.get("")
-def integrated_report(svc: Svc, basis: Literal["latest", "analyzed"] = "latest", before: RunId = None, after: RunId = None, juice: RunId = None) -> dict:
-    return svc.integrated.build(basis, {"before": before, "after": after, "juice": juice})
+def integrated_report(svc: Svc, basis: Literal["latest", "analyzed"] = "latest", before: RunId = None, after: RunId = None, juice: RunId = None,
+                      scenario: Scenario = DEFAULT_SCENARIO) -> dict:
+    return svc.integrated.build(basis, {"before": before, "after": after, "juice": juice}, scenario)
 
 
 @integrated.get("/export")
 def integrated_export(svc: Svc, basis: Literal["latest", "analyzed"] = "latest", before: RunId = None, after: RunId = None, juice: RunId = None,
-                      format: Literal["json", "markdown"] = "markdown") -> Response:
-    data = svc.integrated.build(basis, {"before": before, "after": after, "juice": juice})
+                      scenario: Scenario = DEFAULT_SCENARIO, format: Literal["json", "markdown"] = "markdown") -> Response:
+    data = svc.integrated.build(basis, {"before": before, "after": after, "juice": juice}, scenario)
     if not has_runs(data):
         raise Conflict("REPORT_NOT_AVAILABLE", "통합 보고서에 넣을 실행이 없습니다.")
     return _file(data, render_integrated(data), "suyangje-integrated", format)

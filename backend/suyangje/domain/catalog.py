@@ -34,6 +34,7 @@ class Catalog(Strict):
 class Scenario(Strict):
     scenario_id: str
     version: str
+    catalog_version: str  # when its checks were last defined; new checks for other scenarios leave it alone
     name: str
     target_ids: list[str]
     check_ids: list[str]

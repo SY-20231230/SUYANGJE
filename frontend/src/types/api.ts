@@ -17,7 +17,7 @@ export interface PlanItem {
   check_id: string; name: string; stage: number; purpose: string; status: PlanStatus; status_label: string; expected_behavior: string | null;
 }
 export interface CheckDef { check_id: string; name: string; display_name: string; stage: number; purpose: string; expected_behavior: string }
-export interface Scenario { scenario_id: string; version: string; name: string; display_name: string; target_ids: string[]; checks: CheckDef[] }
+export interface Scenario { scenario_id: string; version: string; catalog_version: string; name: string; display_name: string; target_ids: string[]; checks: CheckDef[] }
 export interface Limits { request_timeout_s: number; run_timeout_s: number; max_requests: number; max_concurrent_runs: number; max_retries: number }
 export interface ScenarioList {
   catalog_version: string; limits: Limits; scenarios: Scenario[]; unsupported_levels: { level: number; name: string; agent: string }[];
@@ -25,7 +25,7 @@ export interface ScenarioList {
 export interface ScopeRequest { target_id: string; scenario_id: string; scenario_version: string }
 export interface Approval extends ScopeRequest {
   approval_reference: string; expires_in_s: number; scope_summary: string; configuration_version: string; catalog_version: string;
-  previous_run_id: string | null; checks: Pick<CheckDef, "check_id" | "name" | "stage" | "expected_behavior">[]; limits: Limits;
+  previous_run_id: string | null; planned_requests: number; checks: Pick<CheckDef, "check_id" | "name" | "stage" | "expected_behavior">[]; limits: Limits;
   plan: PlanItem[]; display: { target: string; scenario: string; note: string | null }; policy: Omit<RunPolicy, "recorded" | "label">;
 }
 export interface Summary {
@@ -35,12 +35,13 @@ export interface Summary {
 export interface RunPolicy {
   recorded: boolean; label: string; policy_version: string | null; criteria_hash: string | null; target_config_hash: string | null; engine_version: string | null;
 }
+export interface LabRecheck { outcome: "MATCHED" | "CHANGED" | "UNKNOWN" | null; label: string; detail: string }
 export type AiCode = "NOT_RUN" | "INCOMPLETE" | "COMPLETE" | "COMPLETE_NOT_ACTUAL";
 export interface Run {
   run_id: string; target_id: string; configuration_version: string; scenario_id: string; scenario_version: string; catalog_version: string;
   state: RunState; approved_scope_summary: string; planned_count: number; request_count: number; started_at: string; finished_at: string | null;
   duration_ms: number | null; previous_run_id: string | null; stop_reason: string | null; summary: Summary;
-  display: { target: string; scenario: string }; policy: RunPolicy; ai: { code: AiCode; label: string };
+  display: { target: string; scenario: string }; policy: RunPolicy; ai: { code: AiCode; label: string }; lab_recheck: LabRecheck;
 }
 export interface Evidence { evidence_id: string; evidence_summary: string }
 export interface Recommendation { recommendation_id: string; check_id: string; check_name?: string; description: string }
@@ -86,9 +87,9 @@ export interface Comparison {
   previous_target: string; current_target: string; previous_policy: RunPolicy; current_policy: RunPolicy;
   items: { check_id: string; name: string; change_label: string; previous_verdict: Verdict | null; current_verdict: Verdict | null; change: Change }[];
 }
-export type Effect = "HOLD" | "LIMIT" | null;
+export type Effect = "HOLD" | "LIMIT" | "REVIEW" | null;
 export type StatusAxis = "execution" | "analysis" | "audit" | "conclusion";
-export interface OpenItem { effect: "HOLD" | "LIMIT"; check_id: string | null; check_name: string; source: string; source_type: SourceType | null; kind: string; text: string }
+export interface OpenItem { effect: NonNullable<Effect>; check_id: string | null; check_name: string; source: string; source_type: SourceType | null; kind: string; text: string }
 export interface Call {
   task_id: string; agent_id: string; name: string; phase: string; state: TaskState; source_type: SourceType; invocation_ref: string | null; model_label: string | null;
   started_at: string | null; finished_at: string | null; duration_ms: number | null; input_tokens: number | null; output_tokens: number | null;
@@ -110,7 +111,7 @@ export interface Report {
 export type Slot = "before" | "after" | "juice";
 export type Basis = "latest" | "analyzed";
 export interface SelectedRun {
-  slot: Slot; label: string; target_id: string; run_id: string | null; rule: "NONE" | "MANUAL" | "LINKED" | "LATEST" | "ANALYZED"; rule_label: string;
+  slot: Slot; label: string; target_id: string; scenario_id: string; scenario_label: string; run_id: string | null; rule: "NONE" | "MANUAL" | "LINKED" | "LATEST" | "ANALYZED"; rule_label: string;
   latest_run_id: string | null; latest_analyzed_run_id: string | null; notes: string[];
 }
 interface TargetName { slot: Slot; label: string; target_id: string }
@@ -121,6 +122,6 @@ interface FilledTarget extends TargetName {
 }
 export type IntegratedTarget = FilledTarget | (TargetName & { run: null });
 export interface Integrated {
-  selection: { basis: Basis; rule: string; targets: SelectedRun[] }; targets: IntegratedTarget[]; admin_review: AdminReview; caveats: string[];
+  selection: { basis: Basis; rule: string; scenario_id: string; scenario_label: string; scenarios: { scenario_id: string; label: string }[]; targets: SelectedRun[] }; targets: IntegratedTarget[]; admin_review: AdminReview; caveats: string[];
   comparison: { linked: boolean; relation_label: string; relation_detail: string; result: Comparison | null };
 }

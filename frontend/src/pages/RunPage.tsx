@@ -4,7 +4,7 @@ import { ApiError, api } from "../api/client";
 import { useApi } from "../api/useApi";
 import { GuidePanel } from "../components/CopyCommand";
 import { ComparisonTable } from "../components/ComparisonTable";
-import { AUDIT, OPINION, PHASE, RUN_STATE, SOURCE, VERDICT, duration, isActive, kst, stopReason } from "../components/format";
+import { AUDIT, OPINION, PHASE, RUN_STATE, SOURCE, VERDICT, duration, isActive, kst, recheckTone, stopReason } from "../components/format";
 import { Badge, Empty, ErrorNotice, Loading, Notice, Panel, RunFigures, RunTabs, VerdictBar } from "../components/ui";
 import type { Analysis, Result } from "../types/api";
 
@@ -92,6 +92,7 @@ export function RunPage() {
         {run.stop_reason && <Notice tone="warn">{stopReason(run.stop_reason)} <code>{run.stop_reason}</code></Notice>}
         <RunFigures run={run} />
         <VerdictBar summary={run.summary} />
+        {!active && run.state !== "REJECTED" && <p><Badge of={[`실행 직후 랩 재대조: ${run.lab_recheck.label}`, recheckTone(run.lab_recheck.outcome)]} code={run.lab_recheck.outcome ?? undefined} /> <span className="dim">{run.lab_recheck.detail}</span></p>}
       </Panel>
       {analysis && <GuidePanel guide={analysis.guide} runId={runId} started={analysis.tasks.length > 0} />}
       {comparison.data && <Panel title="이전 실행과 비교" aside={<Link to={`/runs/${comparison.data.previous_run_id}`}>이전 실행 보기</Link>}><ComparisonTable comparison={comparison.data} /></Panel>}

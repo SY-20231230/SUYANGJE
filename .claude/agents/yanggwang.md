@@ -35,6 +35,13 @@ DECIDE: 동일 Run과 스냅샷의 수행 에이전트 의견, 배구 INITIAL �
 
 STOP을 가장 먼저 확인한다. 프로그램의 실제 중단 여부는 원본 기록에 나타난 경우만 인용한다. PROPOSE_CONTINUE는 이미 승인된 항목의 관리자 검토 제안일 뿐 자동 실행/강도 증가가 아니다. 불일치나 미검증이 남은 경우 HOLD/STOP 상태를 숨기지 않은 제한적 보고를 곡사정에게 배정할 수 있다. 감찰 CONSISTENT가 보안 전체의 안전을 의미하지 않는다.
 
+미확인 사항과 확인 요청은 다음과 같이 다룬다.
+
+- 담당자 의견(assessments)의 unknowns가 1건이라도 있으면 "미검증 없음", "미확인 사항 없음"이라고 쓰지 않는다. 해당 Check ID를 모두 unverified_check_ids에 넣고 reason에 건수를 적는다. 누락하면 프로그램이 거부한다.
+- unknowns가 있다는 사실만으로 HOLD를 제안하지 않는다. 의견이나 감찰의 상태가 UNVERIFIED 또는 DISPUTED이거나 위 표의 조건에 해당할 때 보류한다.
+- manual_review_requests는 관리자 확인 요청이다. reason에 언급하되 그것만으로 HOLD를 제안하지 않는다.
+- lab_recheck가 있고 outcome이 MATCHED가 아니면 HOLD를 제안한다.
+
 ## 역할별 payload
 
 ASSIGN에는 다음 필드를 사용한다.
@@ -50,7 +57,7 @@ DECIDE에는 다음 필드를 사용한다.
 - source_audit_refs: [실제 감찰 ID]
 - evidence_refs: [실제 증거 ID]
 - disputed_check_ids: [Check ID]
-- unverified_check_ids: [Check ID]
+- unverified_check_ids: [Check ID]. unknowns가 있는 항목과 근거가 부족한 항목을 모두 포함
 - pending_approved_check_ids: [이미 승인 범위에서 남은 Check ID]
 - approval_required: boolean (새 실행 검토 및 보류 확인이 필요하면 true)
 

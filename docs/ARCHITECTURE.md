@@ -286,11 +286,13 @@ erDiagram
 
 `PRAGMA user_version`으로 형식을 구분한다(v0.1.0은 0, v0.1.1은 1). 기존 DB는 `runtime/backups/`에 백업하고 무결성과 내용을 대조한 뒤 한 거래로 변경한다. 기존 표의 내용이 달라지거나 오류가 나면 전체를 취소하고 시작하지 않는다. 더 새로운 형식의 DB는 변경하지 않고 거부한다.
 
-### 7.5 v0.2 데이터 설계 (미구현)
+### 7.5 v0.2 데이터 설계 (Phase 1 구현, 미배포)
 
-- DB 형식을 2로 올린다. SQLite는 기존 CHECK 제약을 바로 바꿀 수 없으므로 `scenario_items`와 `agent_tasks`를 한 거래 안에서 다시 만든다. 행, 순서, 색인, 트리거를 보존하고 7.4절의 백업과 대조를 그대로 적용한다.
-- 카탈로그 버전을 시나리오별로 관리한다. SCN-001/002는 0.1.0을 유지해 `criteria_hash`가 바뀌지 않게 한다.
-- 실행 직후의 랩 재대조 결과는 실행을 종료하기 전에 별도 추가 전용 기록으로 저장한다. 대상에 요청을 보내지 않으며, 원본 판정을 바꾸지 않는다.
+- DB 형식은 2다. SQLite는 기존 CHECK 제약을 바로 바꿀 수 없으므로 `scenario_items`(stage 1~4)와 `agent_tasks`(agent_id 7개)를 한 거래 안에서 다시 만든다. 행, 순서, 색인, 트리거를 보존하고 7.4절의 백업을 그대로 적용한다. 완료하기 전에 기존 행, 색인·트리거 정의, 참조 무결성을 대조하고 하나라도 다르면 되돌린다.
+- DB 제약은 LEVEL 3/4를 받을 수 있지만 카탈로그와 역할은 아직 허용하지 않는다. 실행 거부는 정책 계층이 담당한다.
+- 카탈로그 버전은 `config/scenarios.json`의 시나리오마다 `catalog_version`으로 선언한다. SCN-001/002는 0.1.0을 유지해 `criteria_hash`가 바뀌지 않는다. 항목을 바꾸려면 시나리오 버전을 올려야 하며, 같은 버전의 계획이 저장된 것과 다르면 시작을 거부한다.
+- 과거 실행은 현재 파일이 아니라 DB에 저장된 해당 버전의 계획으로 읽는다.
+- `run_lab_rechecks`: run_id PK·FK, outcome(`MATCHED`, `CHANGED`, `UNKNOWN`), approved_fingerprint, observed_fingerprint, checked_at. 실행을 종료하기 전에 한 번 추가하며 이후 추가·수정·삭제는 트리거가 거부한다. 대상에 요청을 보내지 않고 원본 판정과 실행 시간에 포함하지 않는다. 이전 실행에는 행이 없고 만들지도 않는다.
 
 ## 8. API 설계 (로컬 전용)
 
@@ -313,7 +315,7 @@ erDiagram
 | GET | /api/v1/runs/{run_id}/report | 결과 및 현재 보고 상태 조회 | P0 |
 | GET | /api/v1/runs/{run_id}/comparison | 이전 실행과 비교 가능 항목 조회 | P1 |
 | GET | /api/v1/runs/{run_id}/export | 마스킹된 요약 보고서 내보내기 | P1 |
-| GET | /api/v1/reports/integrated | 대상별로 선택한 실행의 통합 보고서 조회 (v0.1.1) | P1 |
+| GET | /api/v1/reports/integrated | 대상별로 선택한 실행의 통합 보고서 조회 (v0.1.1). `scenario`로 보완 전후의 시나리오 선택 (v0.2, 기본 SCN-002) | P1 |
 | GET | /api/v1/reports/integrated/export | 통합 보고서를 Markdown 또는 JSON으로 내보내기 (v0.1.1) | P1 |
 
 통합 보고서는 저장된 기록만 읽는다. `basis`는 `latest`(최근 완료 실행) 또는 `analyzed`(실제 AI 분석을 마친 최근 실행)이고, `before`, `after`, `juice`로 Run ID를 직접 고를 수 있다. 서로 다른 실행의 AI 의견을 합치지 않으며 종합 점수를 만들지 않는다.

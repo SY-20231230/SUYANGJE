@@ -35,7 +35,7 @@ def payload(inp, consistency="CONSISTENT", proposed="PROPOSE_REPORT"):
                 "manual_review_required": consistency != "CONSISTENT", "independence_limit": "동일 증거 기반"}
     if phase == "DECIDE":
         return {"decision_id": None, "proposed_status": proposed, "reason": "합성 판단", "source_audit_refs": [a["review_id"] for a in m["audits"]],
-                "evidence_refs": all_ev, "disputed_check_ids": [], "unverified_check_ids": [], "pending_approved_check_ids": [], "approval_required": proposed == "HOLD"}
+                "evidence_refs": all_ev, "disputed_check_ids": [], "unverified_check_ids": sorted({a["check_id"] for a in m["assessments"] if a["unknowns"]}), "pending_approved_check_ids": [], "approval_required": proposed == "HOLD"}
     ok = {i["check_id"] for a in m["audits"] if a["phase"] == "CROSS_REVIEW" for i in a["reviewed_items"] if i["consistency_status"] == "CONSISTENT"}
     audits = [a["review_id"] for a in m["audits"]]
     base = [{"check_id": r["check_id"], "original_verdict": r["original_verdict"], "evidence_refs": _evidence(r), "reason": r["reason"]} for r in records]
@@ -43,7 +43,8 @@ def payload(inp, consistency="CONSISTENT", proposed="PROPOSE_REPORT"):
             "decision_status": m["decision"] and m["decision"]["proposed_status"], "original_items": base,
             "confirmed_items": [{"check_id": r["check_id"], "claim": "합성 사실", "evidence_refs": _evidence(r), "audit_refs": audits} for r in records if r["check_id"] in ok],
             "ai_opinions": [], "disputed_items": [], "skipped_or_error_items": [b for b in base if b["original_verdict"] in ("SKIPPED", "ERROR")],
-            "unverified_items": [], "recommendations": [{"check_id": r["check_id"], "recommendation_id": r["recommendation_id"], "description": "합성", "evidence_refs": _evidence(r)}
+            "unverified_items": [{"check_id": a["check_id"], "reason": " / ".join(a["unknowns"]), "evidence_refs": a["evidence_refs"]} for a in m["assessments"] if a["unknowns"]],
+            "recommendations": [{"check_id": r["check_id"], "recommendation_id": r["recommendation_id"], "description": "합성", "evidence_refs": _evidence(r)}
                                                         for r in records if r["recommendation_id"]],
             "comparison": None, "counts": m["counts"], "source_refs": all_ev, "caveats": ["합성 자료"]}
 

@@ -54,7 +54,7 @@ def create_app(config_dir: Path = ROOT / "config", runtime_dir: Path = ROOT / "r
     token = write_session_token(runtime_dir)
     services = Services(
         targets, scenarios, isolation, RunService(repo, targets, scenarios, isolation, config_dir, transport_factory, limits),
-        reader, AnalysisExchange(repo, reader, scenarios, runtime_dir / "observations"), IntegratedService(repo, reader), token,
+        reader, AnalysisExchange(repo, reader, scenarios, runtime_dir / "observations"), IntegratedService(repo, reader, scenarios), token,
     )
 
     @asynccontextmanager

@@ -26,15 +26,15 @@ async function request<T>(path: string, body?: unknown, signal?: AbortSignal): P
 }
 
 const id = encodeURIComponent;
-const integratedQuery = (basis: Basis, chosen: Partial<Record<Slot, string>>) => new URLSearchParams({ basis, ...chosen }).toString();
+const integratedQuery = (basis: Basis, scenario: string, chosen: Partial<Record<Slot, string>>) => new URLSearchParams({ basis, scenario, ...chosen }).toString();
 
 export const api = {
   targets: (s?: AbortSignal) => request<{ targets: Target[]; control_note: string }>("/targets", undefined, s),
   scenarios: (s?: AbortSignal) => request<ScenarioList>("/scenarios", undefined, s),
   runs: (s?: AbortSignal) => request<{ runs: Run[] }>("/runs?limit=100", undefined, s).then((r) => r.runs),
   targetRuns: (targetId: string, s?: AbortSignal) => request<{ runs: Run[] }>(`/runs?limit=200&target_id=${id(targetId)}`, undefined, s).then((r) => r.runs),
-  integrated: (basis: Basis, chosen: Partial<Record<Slot, string>>, s?: AbortSignal) => request<Integrated>(`/reports/integrated?${integratedQuery(basis, chosen)}`, undefined, s),
-  integratedExportUrl: (basis: Basis, runs: Partial<Record<Slot, string>>, format: "json" | "markdown") => `/api/v1/reports/integrated/export?${integratedQuery(basis, runs)}&format=${format}`,
+  integrated: (basis: Basis, scenario: string, chosen: Partial<Record<Slot, string>>, s?: AbortSignal) => request<Integrated>(`/reports/integrated?${integratedQuery(basis, scenario, chosen)}`, undefined, s),
+  integratedExportUrl: (basis: Basis, scenario: string, runs: Partial<Record<Slot, string>>, format: "json" | "markdown") => `/api/v1/reports/integrated/export?${integratedQuery(basis, scenario, runs)}&format=${format}`,
   run: (runId: string, s?: AbortSignal) => request<Run>(`/runs/${id(runId)}`, undefined, s),
   results: (runId: string, s?: AbortSignal) => request<{ results: Result[] }>(`/runs/${id(runId)}/results`, undefined, s).then((r) => r.results),
   analysis: (runId: string, s?: AbortSignal) => request<Analysis>(`/runs/${id(runId)}/analysis`, undefined, s),
