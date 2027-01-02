@@ -477,7 +477,7 @@ def test_T036_only_runs_of_the_selected_scenario_are_used(two):
         assert {t["run"]["scenario_id"] for t in r["targets"]} == {scenario, "SCN-001"}
         assert any("다른 시나리오로 완료된 실행이 1건" in n for n in r["selection"]["targets"][0]["notes"])
         assert not any("더 최근에" in n for t in r["selection"]["targets"] for n in t["notes"])
-    assert [s["scenario_id"] for s in default["selection"]["scenarios"]] == ["SCN-002", "SCN-003", "SCN-004", TEST_SCENARIO]
+    assert [s["scenario_id"] for s in default["selection"]["scenarios"]] == ["SCN-002", "SCN-003", "SCN-004", "SCN-ALL", TEST_SCENARIO]
     text = h.http.get(f"/api/v1/reports/integrated/export?scenario={TEST_SCENARIO}").text
     assert at in text and a2 not in text
 

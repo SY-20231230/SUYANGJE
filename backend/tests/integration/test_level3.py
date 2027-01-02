@@ -201,7 +201,7 @@ def test_a_complete_review_is_stored_and_reported(h, run_a):
     conn.close()
 
 
-@pytest.mark.parametrize("target,scenario,calls", [("LAB-CONTROL-A", L3, 7), ("LAB-CONTROL-A", "SCN-002", 7), ("LAB-CONTROL-A", "SCN-004", 7), ("LAB-JUICE", "SCN-001", 6)])
+@pytest.mark.parametrize("target,scenario,calls", [("LAB-CONTROL-A", L3, 7), ("LAB-CONTROL-A", "SCN-002", 7), ("LAB-CONTROL-A", "SCN-004", 7), ("LAB-CONTROL-A", "SCN-ALL", 9), ("LAB-JUICE", "SCN-001", 6)])
 def test_script_calls_the_roles_the_server_named(h, monkeypatch, capsys, target, scenario, calls):
     run = h.run(target, scenario=scenario)["run_id"]
     called = []
@@ -211,7 +211,7 @@ def test_script_calls_the_roles_the_server_named(h, monkeypatch, capsys, target,
     assert review.run_review(args) == 2 and f"{calls}회" in capsys.readouterr().out and called == []
     args.confirm_send = True
     assert review.run_review(args) == 0 and len(called) == calls and h.get(f"/runs/{run}/report")["status"]["analysis"]["code"] == "COMPLETE"
-    assert (("NAEHOA", "REVIEW") in called) is (scenario == L3) and (("UMUNSUL", "REVIEW") in called) is (scenario == "SCN-002") and (("UJUNGMUN", "REVIEW") in called) is (scenario == "SCN-004")
+    assert (("NAEHOA", "REVIEW") in called) is (scenario in (L3, "SCN-ALL")) and (("UMUNSUL", "REVIEW") in called) is (scenario in ("SCN-002", "SCN-ALL")) and (("UJUNGMUN", "REVIEW") in called) is (scenario in ("SCN-004", "SCN-ALL"))
 
 
 @pytest.mark.parametrize("change", [lambda p: p["assessments"][0].update(status="UNVERIFIED"), lambda p: p["assessments"][0].update(status="DISPUTED")])

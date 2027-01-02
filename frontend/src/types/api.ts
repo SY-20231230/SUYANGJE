@@ -17,7 +17,7 @@ export interface PlanItem {
   check_id: string; name: string; stage: number; purpose: string; status: PlanStatus; status_label: string; expected_behavior: string | null;
 }
 export interface CheckDef { check_id: string; name: string; display_name: string; stage: number; purpose: string; expected_behavior: string }
-export interface Scenario { scenario_id: string; version: string; catalog_version: string; name: string; display_name: string; target_ids: string[]; checks: CheckDef[] }
+export interface Scenario { scenario_id: string; version: string; catalog_version: string; name: string; display_name: string; target_ids: string[]; max_requests: number; checks: CheckDef[] }
 export interface Limits { request_timeout_s: number; run_timeout_s: number; max_requests: number; max_concurrent_runs: number; max_retries: number }
 export interface ScenarioList {
   catalog_version: string; limits: Limits; scenarios: Scenario[]; unsupported_levels: { level: number; name: string; agent: string }[];

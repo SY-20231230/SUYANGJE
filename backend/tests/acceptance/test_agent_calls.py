@@ -15,7 +15,8 @@ from suyangje.main import ROOT
 from tests.fixtures.agents import envelope
 from tests.integration.test_command import LocalApi, review
 
-CASES = [("SCN-001", "LAB-JUICE", {1}), ("SCN-002", "LAB-CONTROL-A", {1, 2}), ("SCN-003", "LAB-CONTROL-A", {1, 3}), ("SCN-004", "LAB-CONTROL-A", {1, 4})]
+CASES = [("SCN-001", "LAB-JUICE", {1}), ("SCN-002", "LAB-CONTROL-A", {1, 2}), ("SCN-003", "LAB-CONTROL-A", {1, 3}), ("SCN-004", "LAB-CONTROL-A", {1, 4}),
+         ("SCN-ALL", "LAB-CONTROL-A", {1, 2, 3, 4})]
 AGENT_FILES = sorted((ROOT / ".claude" / "agents").glob("*.md"))
 
 

@@ -14,7 +14,7 @@ from ..policy import fingerprint
 from ..policy import budget
 from ..policy.approvals import APPROVAL_TTL_S, ApprovalStore, ApprovedScope
 from ..policy.isolation import IsolationGate
-from ..policy.limits import LIMITS, Limits
+from ..policy.limits import LIMITS, Limits, limits_for
 from ..policy.registry import ScenarioCatalog, TargetRegistry
 from ..validation.engine import CheckResult, RequestGate, TransportFactory, default_transport, execute
 from ..validation.sanitizer import sanitize
@@ -85,7 +85,7 @@ class RunService:
             "display": {"target": target_name(target_id), "scenario": scenario_name(scenario_id), "note": CONTROL_NOTE if target_id != "LAB-JUICE" else None},
             "policy": {"policy_version": policy.policy_version, "criteria_hash": policy.criteria_hash, "target_config_hash": policy.target_config_hash,
                        "engine_version": policy.engine_version},
-            "limits": self._limits.public(),
+            "limits": limits_for(scenario_id, self._limits).public(),
         }
 
     async def start(self, target_id: str, scenario_id: str, version: str, approval_reference: str, previous_run_id: str | None = None) -> str:
@@ -109,7 +109,7 @@ class RunService:
         finally:
             self._starting = False
         run_id = self._repo.create_run(**common, approval_reference=approval_reference)
-        gate = RequestGate(profile, self._transport_factory(), self._limits)
+        gate = RequestGate(profile, self._transport_factory(), limits_for(scenario_id, self._limits))
         task = asyncio.create_task(self._work(run_id, profile, scenario, policy, gate, approved_lab))
         self._active = (run_id, gate, task)
         return run_id

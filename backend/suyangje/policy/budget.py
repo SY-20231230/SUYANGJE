@@ -2,7 +2,7 @@
 
 from ..domain.catalog import Scenario, TargetProfile
 from ..domain.errors import PolicyRejected
-from .limits import LIMITS
+from .limits import limits_for
 
 
 def planned_requests(profile: TargetProfile, scenario: Scenario) -> int:
@@ -20,7 +20,7 @@ def planned_requests(profile: TargetProfile, scenario: Scenario) -> int:
 
 def assert_within_budget(profile: TargetProfile, scenario: Scenario) -> int:
     """Always the documented limit: the engine's own counter still stops a run that goes over."""
-    planned = planned_requests(profile, scenario)
-    if planned > LIMITS.max_requests:
-        raise PolicyRejected("REQUEST_BUDGET_EXCEEDED", f"이 시나리오는 요청이 최대 {planned}건 필요해 한도 {LIMITS.max_requests}건을 넘습니다. 요청을 전송하지 않았습니다.")
+    planned, allowed = planned_requests(profile, scenario), limits_for(scenario.scenario_id).max_requests
+    if planned > allowed:
+        raise PolicyRejected("REQUEST_BUDGET_EXCEEDED", f"이 시나리오는 요청이 최대 {planned}건 필요해 한도 {allowed}건을 넘습니다. 요청을 전송하지 않았습니다.")
     return planned

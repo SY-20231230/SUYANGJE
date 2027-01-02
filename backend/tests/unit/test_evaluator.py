@@ -77,11 +77,12 @@ def test_no_improvement_is_confirmed_without_proof_of_the_same_policy(before, af
     assert ("참고" in c["items"][0]["change_label"]) == (state == "LIMITED")
 
 
-def test_runs_judged_by_v0_1_1_stay_comparable():
-    """0.2.0 added checks without touching the existing rules, so older runs keep their comparison."""
-    old, new = {**POLICY, "engine_version": "0.1.1"}, {**POLICY, "engine_version": ENGINE_VERSION}
+@pytest.mark.parametrize("earlier", ["0.1.1", "0.2.0"])
+def test_runs_judged_by_earlier_releases_stay_comparable(earlier):
+    """Later releases added checks and a scenario without touching the existing rules, so older runs keep their comparison."""
+    old, new = {**POLICY, "engine_version": earlier}, {**POLICY, "engine_version": ENGINE_VERSION}
     c = compare(_run(), [{"check_id": "CHECK-002", "verdict": "FINDING"}], _run(target_id="LAB-CONTROL-B"), [{"check_id": "CHECK-002", "verdict": "PASS"}], old, new)
-    assert ENGINE_VERSION == __version__ == "0.2.0" and ENGINE_VERSION in SAME_RULES
+    assert ENGINE_VERSION == __version__ == "0.2.1" and ENGINE_VERSION in SAME_RULES
     assert (c["comparability"], c["improvement_rate"]) == ("COMPARABLE", 1.0)
 
 

@@ -226,7 +226,7 @@ def test_an_error_keeps_the_conclusion_on_hold(h, lab):
 
 def test_every_level_is_supported_and_a_disabled_role_would_still_be_refused(h, monkeypatch):
     listed = h.get("/scenarios")
-    assert listed["unsupported_levels"] == [] and [s["scenario_id"] for s in listed["scenarios"]] == ["SCN-001", "SCN-002", "SCN-003", "SCN-004"]
+    assert listed["unsupported_levels"] == [] and [s["scenario_id"] for s in listed["scenarios"]] == ["SCN-001", "SCN-002", "SCN-003", "SCN-004", "SCN-ALL"]
     run = h.run("LAB-CONTROL-A", scenario=L4)["run_id"]
     monkeypatch.setitem(agents.AGENTS, AgentId.UJUNGMUN, dataclasses.replace(agents.AGENTS[AgentId.UJUNGMUN], supported=False))
     assert role_input(h, run, "UJUNGMUN", "REVIEW", 403)["error"]["error_code"] == "AGENT_NOT_SUPPORTED"
@@ -238,4 +238,4 @@ def test_every_agent_file_names_the_active_range():
     assert len(files) == 7
     for f in files:
         text = f.read_text("utf-8")
-        assert "SCN-001~004와 CHECK-001~009" in text and "활성화되기 전까지" not in text, f.name
+        assert "SCN-001~004, SCN-ALL과 CHECK-001~009" in text and "활성화되기 전까지" not in text, f.name

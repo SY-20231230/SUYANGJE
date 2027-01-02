@@ -12,7 +12,7 @@ export function CommandPanel({ command }: { command: Command }) {
         <thead><tr><th>순서</th><th>기본 절차 (프로그램 고정)</th><th>대상 항목</th><th>양광의 배정</th><th>실행 상태</th></tr></thead>
         <tbody>{command.base_procedure.map((s, i) => (
           <tr key={`${s.agent_id}:${s.phase}`}>
-            <td>{i + 1}</td><td className="nowrap">{s.name} {PHASE[s.phase]}</td><td title={s.check_ids.join(", ")}>{s.check_names.join(", ")}</td>
+            <td>{i + 1}</td><td className="nowrap">{s.name} {PHASE[s.phase]}</td><td className="names" title={s.check_ids.join(", ")}>{s.check_names.join(", ")}</td>
             <td><Badge of={s.proposed ? ["배정함", "info"] : ["없음", "mute"]} /></td><td><Badge of={TASK_STATE[s.state]} code={s.state} /></td>
           </tr>
         ))}</tbody>

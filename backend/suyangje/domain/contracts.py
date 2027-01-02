@@ -8,6 +8,8 @@ from .enums import AgentId, AssessmentStatus, Consistency, Phase, ProposedStatus
 
 SCHEMA_VERSION = "0.1.0"
 Text = Annotated[str, Field(min_length=1, max_length=2000)]
+LongText = Annotated[str, Field(min_length=1, max_length=4000)]  # one text that covers every check of a run
+MAX_CHECKS = 9  # a run holds at most every approved check once
 Ref = Annotated[str, Field(min_length=1, max_length=80)]
 CheckId = Annotated[str, Field(pattern=r"^CHECK-\d{3}$")]
 Refs = Annotated[list[Ref], Field(max_length=60)]
@@ -73,7 +75,7 @@ class AuditPayload(Strict):
     consistency_status: Consistency
     discrepancy_reason: Text | None
     evidence_refs: Refs
-    reviewed_items: Annotated[list[AuditItem], Field(max_length=5)]
+    reviewed_items: Annotated[list[AuditItem], Field(max_length=MAX_CHECKS)]
     manual_review_required: bool
     independence_limit: Text
 
@@ -81,7 +83,7 @@ class AuditPayload(Strict):
 class DecisionPayload(Strict):
     decision_id: None
     proposed_status: ProposedStatus
-    reason: Text
+    reason: LongText
     source_audit_refs: Refs
     evidence_refs: Refs
     disputed_check_ids: CheckIds
@@ -153,15 +155,15 @@ class Counts(Strict):
 
 class ReportPayload(Strict):
     report_id: None
-    summary: Text
+    summary: LongText
     decision_ref: Ref | None
     decision_status: ProposedStatus | None
-    original_items: Annotated[list[OriginalItem], Field(max_length=5)]
+    original_items: Annotated[list[OriginalItem], Field(max_length=MAX_CHECKS)]
     confirmed_items: Annotated[list[ConfirmedItem], Field(max_length=10)]
-    ai_opinions: Annotated[list[OpinionItem], Field(max_length=10)]
+    ai_opinions: Annotated[list[OpinionItem], Field(max_length=20)]
     disputed_items: Annotated[list[DisputedItem], Field(max_length=10)]
-    skipped_or_error_items: Annotated[list[OriginalItem], Field(max_length=5)]
-    unverified_items: Annotated[list[UnverifiedItem], Field(max_length=10)]
+    skipped_or_error_items: Annotated[list[OriginalItem], Field(max_length=MAX_CHECKS)]
+    unverified_items: Annotated[list[UnverifiedItem], Field(max_length=20)]
     recommendations: Annotated[list[RecommendationItem], Field(max_length=10)]
     comparison: ComparisonItem | None
     counts: Counts

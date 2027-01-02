@@ -97,7 +97,7 @@ export function ExecutePage() {
                 {choices.map((s) => (
                   <label key={s.scenario_id} className={`choice ${scenario.scenario_id === s.scenario_id ? "on" : ""}`}>
                     <input type="radio" name="scenario" value={s.scenario_id} checked={scenario.scenario_id === s.scenario_id} disabled={busy} onChange={() => { setScenarioId(s.scenario_id); setApproval(null); setError(null); }} />
-                    <span><strong>{s.display_name}</strong><small>{s.scenario_id}, {levels(s)}, 점검 {s.checks.length}개</small></span>
+                    <span><strong>{s.display_name}</strong><small>{s.scenario_id}, {levels(s)}, 점검 {s.checks.length}개, 요청 한도 {s.max_requests}건</small></span>
                   </label>
                 ))}
               </div>
