@@ -2,6 +2,7 @@ import asyncio
 import dataclasses
 import sqlite3
 import time
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -130,14 +131,22 @@ def test_T007_request_count_limit(make, lab):
     assert verdicts["CHECK-004"] == "INCONCLUSIVE" and verdicts["CHECK-005"] == "SKIPPED"
 
 
-def test_T007_run_time_limit(make, lab):
+def test_T007_run_time_limit(make, lab, monkeypatch):
+    """The run clock moves only when the test says so, so a busy PC cannot use up the time first."""
+    import suyangje.validation.engine as engine
+    clock = [0.0]
+    monkeypatch.setattr(engine, "time", SimpleNamespace(monotonic=lambda: clock[0]))
     h = make(limits=dataclasses.replace(LIMITS, run_timeout_s=1.0))
 
     async def slow(request):
-        await asyncio.sleep(0.65)
+        if len(lab.requests) == 1:
+            clock[0] = 0.9  # leaves 0.1 seconds for the second request, which never answers
+        else:
+            await asyncio.sleep(30)
     lab.override = slow
     run = h.run("LAB-CONTROL-A")
     assert run["state"] == "LIMIT_REACHED" and run["stop_reason"] == "RUN_TIME_LIMIT" and len(lab.requests) == 2
+    assert list(h.verdicts(run["run_id"]).values()) == ["PASS", "INCONCLUSIVE", "SKIPPED", "SKIPPED", "SKIPPED"]
 
 
 def test_T008_T021_raw_and_secret_text_is_never_stored(h, lab):
@@ -192,8 +201,8 @@ def test_revalidation_only_same_target_or_a_to_b(h):
     assert h.run("LAB-CONTROL-B", previous=b)["previous_run_id"] == b
 
 
-@pytest.mark.parametrize("scenario", ["SCN-003", "LEVEL-3", "LEVEL-4", "SCN-CUSTOM"])
-def test_T011_levels_3_and_4_are_refused(h, lab, scenario):
+@pytest.mark.parametrize("scenario", ["SCN-005", "LEVEL-3", "LEVEL-4", "LEVEL-5", "SCN-CUSTOM"])
+def test_T011_unregistered_scenarios_are_refused(h, lab, scenario):
     assert code(h.post("/approvals", h.scope("LAB-CONTROL-A", scenario), 403)) == "SCENARIO_NOT_SUPPORTED"
     assert lab.requests == []
 

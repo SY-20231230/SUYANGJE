@@ -63,7 +63,7 @@ export function RunFigures({ run }: { run: Run }) {
       <div><dt>판정 완료율</dt><dd>{percent(run.summary.completion_rate)}</dd></div>
       <div><dt>판정 통과율</dt><dd>{percent(run.summary.pass_rate)}</dd></div>
       <div><dt>실행 시간</dt><dd>{duration(run.duration_ms)}</dd></div>
-      <div><dt>전송 요청</dt><dd>{run.request_count}<small> / 10</small></dd></div>
+      <div><dt>전송 요청</dt><dd>{run.request_count}<small> / {run.max_requests}</small></dd></div>
     </dl>
   );
 }

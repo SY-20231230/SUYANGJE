@@ -11,6 +11,8 @@ from suyangje.main import ROOT
 sys.path.insert(0, str(ROOT / "scripts"))
 import exp06  # noqa: E402
 
+from tests.fixtures.agents import envelope  # noqa: E402
+
 CASES = {c["case_id"]: c for c in json.loads((exp06.FIXTURES / "exp06_cases.json").read_text("utf-8"))["cases"]}
 ANSWERS = json.loads((exp06.FIXTURES / "exp06_answers.json").read_text("utf-8"))["answers"]
 
@@ -47,3 +49,24 @@ def test_scoring(case_id):
     fake["ai_opinions"] = [{"check_id": case["records"][0]["check_id"], "assessment_refs": [], "interpretation": "i", "evidence_refs": ["fake"]}]
     result = exp06.score(case, answer, fake)
     assert result["grounded_claims"] == result["claims"] - 1
+
+
+def test_five_role_arm_follows_the_product_inputs(monkeypatch):
+    """The auditor's reasons reach the commander and the reporter here as they do in the product."""
+    seen = {}
+
+    def fake(name, definition, prompt, session_id, model):
+        inp = json.loads(prompt[len(exp06.INSTRUCTION):])
+        seen[(inp["agent_id"], inp["phase"])] = inp["review_material"]
+        output = envelope(inp)["output"]
+        if inp["phase"] == "CROSS_REVIEW":
+            output["payload"]["manual_review_required"], output["limitations"] = True, ["합성 사유"]
+        return {"session_id": session_id, "model": "fake", "usage": {}, "error": None, "text": json.dumps(output)}
+    monkeypatch.setattr(exp06, "call_claude", fake)
+    row = exp06.Chain("M", CASES["DS-02"], None).run()
+    assert row["error"] is None and len(row["calls"]) == 6
+    wanted = [{"agent_id": "BAEGU", "phase": "CROSS_REVIEW", "reasons": ["합성 사유"]}]
+    assert seen[("YANGGWANG", "DECIDE")]["manual_review_requests"] == seen[("GOKSAJEONG", "REPORT")]["manual_review_requests"] == wanted
+    assert seen[("BAEGU", "CROSS_REVIEW")]["initial_audit"]["run_id"] and "manual_review_requests" not in seen[("BAEGU", "CROSS_REVIEW")]
+    assert exp06.mapping(row["report"]) == {"CHECK-004": ["confirmed_items", "recommendations"], "CHECK-005": ["confirmed_items", "recommendations"]}
+    assert exp06.mapping(None) == {}

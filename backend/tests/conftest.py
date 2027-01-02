@@ -49,8 +49,7 @@ class FakeLab:
         self.app.CONFIGURATION_VERSION = "control-b-0.1.0" if self.app.HARDENED else "control-a-0.1.0"
         query = {k: [v] for k, v in request.url.params.items()}
         status, body = self.app.route(request.url.path, query)
-        headers = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"} if self.app.HARDENED else {}
-        return httpx.Response(status, json=body, headers=headers)
+        return httpx.Response(status, json=body, headers=self.app.security_headers(request.url.path, status))
 
 
 class Harness:
@@ -78,8 +77,8 @@ class Harness:
     def scope(self, target, scenario=None):
         return {"target_id": target, "scenario_id": scenario or ("SCN-001" if target == "LAB-JUICE" else "SCN-002"), "scenario_version": "0.1.0"}
 
-    def begin(self, target, previous=None):
-        body = self.scope(target)
+    def begin(self, target, previous=None, scenario=None):
+        body = self.scope(target, scenario)
         ref = self.post("/approvals", {**body, "previous_run_id": previous}, 201).json()["approval_reference"]
         path = f"/runs/{previous}/revalidate" if previous else "/runs"
         return self.post(path, {**body, "approval_reference": ref}, 202).json()["run_id"]
@@ -93,8 +92,8 @@ class Harness:
             time.sleep(0.01)
         raise AssertionError("run did not finish")
 
-    def run(self, target, previous=None):
-        return self.finish(self.begin(target, previous))
+    def run(self, target, previous=None, scenario=None):
+        return self.finish(self.begin(target, previous, scenario))
 
     def verdicts(self, run_id):
         return {r["check_id"]: r["verdict"] for r in self.get(f"/runs/{run_id}/results")["results"]}
@@ -139,6 +138,8 @@ def make(tmp_path, lab):
 
     def build(**kwargs):
         attest(tmp_path)
+        if "config" not in kwargs:  # never the user's own profile file, or results would depend on it
+            kwargs["config"] = make_config(tmp_path / "default-config")
         h = Harness(tmp_path, lab, **kwargs)
         opened.append(h)
         return h

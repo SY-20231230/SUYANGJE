@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import type { Integrated, IntegratedTarget, SelectedRun } from "../types/api";
 import { ComparisonTable } from "./ComparisonTable";
 import { Hash, PolicyBadge } from "./PolicyPanel";
-import { EFFECT, SOURCE, VERDICT, duration, effectTone, kst, percent, shortId, statusTone } from "./format";
+import { EFFECT, SOURCE, VERDICT, duration, effectTone, kst, percent, recheckTone, shortId, statusTone } from "./format";
 import { Badge, Empty, Notice, Panel, VerdictBar } from "./ui";
 
 function TargetCard({ target: t, selected: s, link }: { target: IntegratedTarget; selected: SelectedRun; link: string }) {
@@ -18,6 +18,7 @@ function TargetCard({ target: t, selected: s, link }: { target: IntegratedTarget
       </dl>
       <dl className="pairs">
         <dt>AI 분석</dt><dd>{t.run.ai.label}<small className="block">실제 호출 {calls.actual}건, 완료 {calls.completed}, 실패 {calls.failed}, 보류 {calls.held}</small></dd>
+        <dt>랩 재대조</dt><dd title={t.run.lab_recheck.detail}><Badge of={[t.run.lab_recheck.label, recheckTone(t.run.lab_recheck.outcome)]} code={t.run.lab_recheck.outcome ?? undefined} /></dd>
         <dt>독립 감찰</dt><dd><Badge of={[t.status.audit.label, statusTone(t.status.audit.code)]} code={t.status.audit.code} /></dd>
         <dt>결론</dt><dd><Badge of={[t.status.conclusion.label, statusTone(t.status.conclusion.code)]} code={t.status.conclusion.code} /></dd>
       </dl>
@@ -61,7 +62,7 @@ export function IntegratedView({ report: r, linkTo }: { report: Integrated; link
       <Panel title="미확인 사항과 결론 영향" aside={<span className="dim">{items.length}건</span>}>
         {items.length === 0 ? <Empty>기록된 미확인 사항이 없습니다.</Empty> : present.map((t) => t.open_items.length > 0 && (
           <details key={t.slot} open={t.open_items.some((i) => i.effect === "HOLD")}>
-            <summary>{t.label} {t.open_items.length}건 <small>결론 보류 {t.open_items.filter((i) => i.effect === "HOLD").length}, 적용 범위 제한 {t.open_items.filter((i) => i.effect === "LIMIT").length}</small></summary>
+            <summary>{t.label} {t.open_items.length}건 <small>결론 보류 {t.open_items.filter((i) => i.effect === "HOLD").length}, 적용 범위 제한 {t.open_items.filter((i) => i.effect === "LIMIT").length}, 관리자 확인 요청 {t.open_items.filter((i) => i.effect === "REVIEW").length}</small></summary>
             <p className="dim">{t.status.conclusion.detail}</p>
             <div className="scroll"><table>
               <thead><tr><th>결론 영향</th><th>항목</th><th>출처</th><th>내용</th></tr></thead>

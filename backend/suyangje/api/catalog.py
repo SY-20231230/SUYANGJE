@@ -3,9 +3,10 @@
 from fastapi import APIRouter
 
 from .. import __version__
+from ..domain.agents import AGENTS, LEVEL_NAMES
 from ..domain.display import CONTROL_NOTE, check_name, scenario_name, target_name
 from ..policy.fingerprint import plan
-from ..policy.limits import LIMITS
+from ..policy.limits import LIMITS, limits_for
 from .deps import Svc
 
 router = APIRouter()
@@ -36,12 +37,9 @@ def scenarios(svc: Svc) -> dict:
         "catalog_version": svc.scenarios.version,
         "limits": LIMITS.public(),
         "scenarios": [
-            {**s.model_dump(exclude={"check_ids"}), "display_name": scenario_name(s.scenario_id),
+            {**s.model_dump(exclude={"check_ids"}), "display_name": scenario_name(s.scenario_id), "max_requests": limits_for(s.scenario_id).max_requests,
              "checks": [{**svc.scenarios.check(c).model_dump(), "display_name": check_name(c)} for c in s.check_ids]}
             for s in svc.scenarios.scenarios.values()
         ],
-        "unsupported_levels": [
-            {"level": 3, "name": "본대", "agent": "내호아"},
-            {"level": 4, "name": "별동대", "agent": "우중문"},
-        ],
+        "unsupported_levels": [{"level": a.stage, "name": LEVEL_NAMES[a.stage], "agent": a.name} for a in AGENTS.values() if not a.supported],
     }

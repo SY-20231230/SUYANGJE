@@ -5,6 +5,7 @@ import { useApi } from "../api/useApi";
 import { Command, LAB_VERIFY_COMMAND } from "../components/CopyCommand";
 import { PlanList } from "../components/PlanList";
 import { isActive, kst, shortId } from "../components/format";
+import { currentScenario, levels, scenarioChoices } from "../components/scenarios";
 import { Badge, ErrorNotice, Loading, Notice, Panel } from "../components/ui";
 import type { Approval, PlanStatus } from "../types/api";
 
@@ -18,6 +19,7 @@ export function ExecutePage() {
   const runs = useApi("runs", api.runs);
   const previous = useApi(`previous:${previousId}`, (s) => (previousId ? api.run(previousId, s) : Promise.resolve(null)));
   const [targetId, setTargetId] = useState("");
+  const [scenarioId, setScenarioId] = useState("");
   const [approval, setApproval] = useState<Approval | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [error, setError] = useState<ApiError | null>(null);
@@ -41,7 +43,8 @@ export function ExecutePage() {
     ? targets.data.targets.filter((t) => t.target_id === previous.data!.target_id || (previous.data!.target_id === "LAB-CONTROL-A" && t.target_id === "LAB-CONTROL-B"))
     : targets.data.targets;
   const target = allowed.find((t) => t.target_id === targetId);
-  const scenario = scenarios.data.scenarios.find((s) => (previous.data ? s.scenario_id === previous.data.scenario_id : target && s.target_ids.includes(target.target_id)));
+  const choices = target ? scenarioChoices(scenarios.data.scenarios, target.target_id, previous.data) : [];
+  const scenario = currentScenario(choices, scenarioId);
   const active = runs.data?.find(isActive);
 
   const act = async (work: () => Promise<void>) => {
@@ -89,11 +92,21 @@ export function ExecutePage() {
       <Panel title="2. 시나리오와 실행 예정 항목">
         {scenario && target ? (
           <>
-            <p className="lead"><strong>{scenario.display_name}</strong> <span className="dim">{scenario.scenario_id} v{scenario.version}, 카탈로그 v{scenarios.data.catalog_version}</span></p>
+            {choices.length > 1 && (
+              <div className="choices" role="radiogroup" aria-label="시나리오">
+                {choices.map((s) => (
+                  <label key={s.scenario_id} className={`choice ${scenario.scenario_id === s.scenario_id ? "on" : ""}`}>
+                    <input type="radio" name="scenario" value={s.scenario_id} checked={scenario.scenario_id === s.scenario_id} disabled={busy} onChange={() => { setScenarioId(s.scenario_id); setApproval(null); setError(null); }} />
+                    <span><strong>{s.display_name}</strong><small>{s.scenario_id}, {levels(s)}, 점검 {s.checks.length}개, 요청 한도 {s.max_requests}건</small></span>
+                  </label>
+                ))}
+              </div>
+            )}
+            <p className="lead"><strong>{scenario.display_name}</strong> <span className="dim">{scenario.scenario_id} v{scenario.version}, 카탈로그 v{scenario.catalog_version}</span></p>
             <PlanList plan={target.plans[scenario.scenario_id]} />
           </>
         ) : <p className="empty">대상을 선택하면 적용할 시나리오가 표시됩니다.</p>}
-        <p className="dim">{scenarios.data.unsupported_levels.map((l) => `LEVEL ${l.level} ${l.name}(${l.agent})`).join(", ")}는 이번 버전에서 지원하지 않습니다.</p>
+        {scenarios.data.unsupported_levels.length > 0 && <p className="dim">{scenarios.data.unsupported_levels.map((l) => `LEVEL ${l.level} ${l.name}(${l.agent})`).join(", ")}는 이번 버전에서 지원하지 않습니다.</p>}
       </Panel>
 
       <Panel title="3. 범위 확인과 승인">
@@ -104,9 +117,9 @@ export function ExecutePage() {
               <dt>승인 범위</dt><dd><strong>{approval.display.target}</strong>, {approval.display.scenario}<small className="block">{approval.scope_summary}</small></dd>
               <dt>항목</dt><dd>실행 예정 {count("RUN")}건, 정책 미정의로 미실행 예정 {count("UNDEFINED")}건, 시나리오 범위 밖 {count("OUT_OF_SCOPE")}건</dd>
               <dt>정책</dt><dd>{approval.policy.policy_version ?? "버전 미선언"}<small className="block" title={approval.policy.criteria_hash ?? undefined}>판정 기준 {approval.policy.criteria_hash}</small></dd>
-              <dt>실행 한도</dt><dd>요청당 {approval.limits.request_timeout_s}초, 전체 {approval.limits.run_timeout_s}초, 최대 {approval.limits.max_requests}건, 동시 {approval.limits.max_concurrent_runs}건, 자동 재시도 없음</dd>
+              <dt>실행 한도</dt><dd>요청당 {approval.limits.request_timeout_s}초, 전체 {approval.limits.run_timeout_s}초, 최대 {approval.limits.max_requests}건(이 시나리오는 최대 {approval.planned_requests}건), 동시 {approval.limits.max_concurrent_runs}건, 자동 재시도 없음</dd>
               <dt>대상 변경</dt><dd>없음 (읽기 요청만 전송)</dd>
-              <dt>재확인</dt><dd>실행 직전에 랩 구성과 정책 설정을 다시 확인합니다. 승인한 뒤 바뀌었으면 실행하지 않습니다.</dd>
+              <dt>재확인</dt><dd>실행 직전에 랩 구성과 정책 설정을 다시 확인합니다. 승인한 뒤 바뀌었으면 실행하지 않습니다. 실행이 끝난 직후에도 랩 구성을 다시 대조해 기록합니다.</dd>
             </dl>
             <div className="actions">
               <button className="button primary" disabled={busy || secondsLeft === 0} onClick={start}>{busy ? "랩 구성 확인 중" : "승인하고 실행"}</button>

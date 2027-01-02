@@ -3,7 +3,7 @@ import { CallTable } from "./CallTable";
 import { CommandPanel } from "./CommandPanel";
 import { ComparisonTable } from "./ComparisonTable";
 import { PolicyPanel } from "./PolicyPanel";
-import { AUDIT, DECISION, EFFECT, OPINION, PHASE, SOURCE, VERDICT, effectTone, kst, statusTone } from "./format";
+import { AUDIT, DECISION, EFFECT, OPINION, PHASE, SOURCE, VERDICT, effectTone, kst, recheckTone, statusTone } from "./format";
 import { Badge, Empty, Notice, Panel, RunFigures } from "./ui";
 
 const AXES: [StatusAxis, string][] = [["execution", "검증 실행"], ["analysis", "AI 분석"], ["audit", "감찰"], ["conclusion", "결론"]];
@@ -24,6 +24,7 @@ export function ReportView({ report: r }: { report: Report }) {
       <Panel title="검증 범위" aside={<code title="Run ID">{r.run.run_id}</code>}>
         <p className="lead"><strong>{r.run.display.target}</strong> {r.run.display.scenario} <span className="dim">{kst(r.run.started_at)} 시작</span></p>
         <RunFigures run={r.run} />
+        <p><Badge of={[`실행 직후 랩 재대조: ${r.run.lab_recheck.label}`, recheckTone(r.run.lab_recheck.outcome)]} code={r.run.lab_recheck.outcome ?? undefined} /> <span className="dim">{r.run.lab_recheck.detail}</span></p>
         <details><summary>승인 범위 원문</summary><p className="dim">{r.run.approved_scope_summary}</p></details>
       </Panel>
 

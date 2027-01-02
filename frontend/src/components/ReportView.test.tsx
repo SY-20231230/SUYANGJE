@@ -52,3 +52,15 @@ test("the fixed procedure and the proposal are labelled apart", () => {
   for (const s of ["기본 절차 (프로그램 고정)", "양광의 배정", "이전 절차", "반영되지 않았습니다"]) expect(panel).toContain(s);
   expect(panel).not.toContain("진행 여부만 정하며"); // the current rule did not apply to older records
 });
+
+test("a request for a manual check is shown as a request, not as a hold", () => {
+  const asked = text(<ReportView report={{ ...report, open_items: [{ effect: "REVIEW", check_id: null, check_name: "실행 전체", source: "배구", source_type: "ACTUAL", kind: "후속 대조", text: "관리자가 직접 확인하도록 요청했습니다." }] }} />);
+  expect(asked).toMatch(/관리자 확인 요청\s+실행 전체/);
+  expect(asked).not.toContain("결론 보류");
+});
+
+test("the lab check after the run is shown, also when it failed or was never recorded", () => {
+  expect(page).toContain("실행 직후 랩 재대조: 일치");
+  for (const [outcome, label] of [["CHANGED", "구성 변경 감지"], ["UNKNOWN", "확인하지 못함"], [null, "기록 없음"]] as const)
+    expect(text(<ReportView report={{ ...report, run: { ...report.run, lab_recheck: { outcome, label, detail: "설명" } } }} />)).toContain(`실행 직후 랩 재대조: ${label}`);
+});

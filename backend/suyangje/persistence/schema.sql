@@ -1,4 +1,4 @@
--- SUYANGJE v0.1 schema (ARCHITECTURE §7). agent_tasks.payload_json is the one
+-- SUYANGJE schema (ARCHITECTURE §7). Changing a table that already exists here also needs migration.REBUILT. agent_tasks.payload_json is the one
 -- approved addition: it keeps validated role output that has no column of its own.
 CREATE TABLE IF NOT EXISTS test_targets (
   target_id TEXT PRIMARY KEY,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS scenario_items (
   version TEXT NOT NULL,
   position INTEGER NOT NULL,
   check_id TEXT NOT NULL,
-  stage INTEGER NOT NULL CHECK (stage IN (1, 2)),
+  stage INTEGER NOT NULL CHECK (stage IN (1, 2, 3, 4)),
   expected_behavior TEXT NOT NULL,
   PRIMARY KEY (scenario_id, version, position),
   FOREIGN KEY (scenario_id, version) REFERENCES scenarios (scenario_id, version)
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS evidence (
 CREATE TABLE IF NOT EXISTS agent_tasks (
   task_id TEXT PRIMARY KEY,
   run_id TEXT NOT NULL REFERENCES validation_runs (run_id),
-  agent_id TEXT NOT NULL CHECK (agent_id IN ('YANGGWANG','MAEKCHEOLJANG','UMUNSUL','BAEGU','GOKSAJEONG')),
+  agent_id TEXT NOT NULL CHECK (agent_id IN ('YANGGWANG','MAEKCHEOLJANG','UMUNSUL','NAEHOA','UJUNGMUN','BAEGU','GOKSAJEONG')),
   role TEXT NOT NULL,
   phase TEXT NOT NULL CHECK (phase IN ('ASSIGN','REVIEW','INITIAL','CROSS_REVIEW','DECIDE','REPORT')),
   state TEXT NOT NULL CHECK (state IN ('COMPLETED','FAILED','HELD')),
@@ -186,3 +186,19 @@ CREATE TRIGGER IF NOT EXISTS run_policy_records_open BEFORE INSERT ON run_policy
   BEGIN SELECT RAISE(ABORT, 'policy cannot be added to an earlier run'); END;
 CREATE TRIGGER IF NOT EXISTS run_policy_records_no_update BEFORE UPDATE ON run_policy_records BEGIN SELECT RAISE(ABORT, 'run_policy_records is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS run_policy_records_no_delete BEFORE DELETE ON run_policy_records BEGIN SELECT RAISE(ABORT, 'run_policy_records is append-only'); END;
+
+-- Schema version 2 (v0.2): scenario_items and agent_tasks accept levels 3 and 4, and the lab is
+-- compared with the approved configuration once more when a run ends. Older runs have no row here.
+CREATE TABLE IF NOT EXISTS run_lab_rechecks (
+  run_id TEXT PRIMARY KEY REFERENCES validation_runs (run_id),
+  outcome TEXT NOT NULL CHECK (outcome IN ('MATCHED','CHANGED','UNKNOWN')),
+  approved_fingerprint TEXT NOT NULL,
+  observed_fingerprint TEXT,
+  checked_at TEXT NOT NULL
+);
+-- Written before the run is closed, never afterwards.
+CREATE TRIGGER IF NOT EXISTS run_lab_rechecks_open BEFORE INSERT ON run_lab_rechecks
+  WHEN (SELECT state FROM validation_runs WHERE run_id = NEW.run_id) <> 'RUNNING'
+  BEGIN SELECT RAISE(ABORT, 'run is not running'); END;
+CREATE TRIGGER IF NOT EXISTS run_lab_rechecks_no_update BEFORE UPDATE ON run_lab_rechecks BEGIN SELECT RAISE(ABORT, 'run_lab_rechecks is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS run_lab_rechecks_no_delete BEFORE DELETE ON run_lab_rechecks BEGIN SELECT RAISE(ABORT, 'run_lab_rechecks is append-only'); END;

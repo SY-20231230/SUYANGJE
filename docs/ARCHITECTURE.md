@@ -125,6 +125,8 @@ SUYANGJE/
 │       ├── yanggwang.md
 │       ├── maekcheoljang.md
 │       ├── umunsul.md
+│       ├── naehoa.md
+│       ├── ujungmun.md
 │       ├── baegu.md
 │       └── goksajeong.md
 ├── backend/
@@ -141,8 +143,8 @@ SUYANGJE/
 │   └── tests/
 │       ├── unit/
 │       ├── integration/
-│       ├── fixtures/                # 합성 데이터만
-│       └── acceptance/
+│       ├── acceptance/              # 실제 호출 스크립트의 역할 호출과 권한 (T-014, T-028)
+│       └── fixtures/                # 합성 데이터만
 ├── frontend/
 │   ├── package.json
 │   └── src/
@@ -155,16 +157,18 @@ SUYANGJE/
 │   ├── compose.yaml
 │   └── control_app/                 # 자체 로컬 정책 비교용 앱
 ├── config/
-│   ├── catalog.json                 # 카탈로그 0.1.0
+│   ├── catalog.json                 # 카탈로그 0.3.0
 │   ├── scenarios.json               # 고정 시나리오
 │   └── target_profiles.example.json # 실제 로컬 구성은 별도 관리
 └── runtime/                         # 생성 파일, Git 제외
     ├── suyangje.sqlite3
-    ├── exports/                     # 검토용 최소 결과 묶음
-    └── imports/                     # 관리자 검토를 거친 AI 출력 후보
+    ├── backups/                     # DB 업그레이드 전 백업
+    ├── observations/                # 역할 호출마다 관측한 기록
+    ├── imports/                     # AI 출력 후보와 거부된 출력
+    └── exp06/                       # 비교 실험의 회차별 결과
 ```
 
-실제 Claude Code 분석은 소스·DB·실행 권한이 없는 별도 검토용 디렉터리에서 최소 자료만 제공하는 방식을 우선한다. runtime 디렉터리는 운영체제 권한으로 구분하고, 에이전트에 전체 디렉터리나 저장소를 읽도록 허용하지 않는다. v0.1에서 내호아(naehoa.md), 우중문(ujungmun.md)은 역할 이름만 예약하고 실행 설정을 추가하지 않는다.
+실제 Claude Code 분석은 소스·DB·실행 권한이 없는 별도 검토용 디렉터리에서 최소 자료만 제공하는 방식을 우선한다. runtime 디렉터리는 운영체제 권한으로 구분하고, 에이전트에 전체 디렉터리나 저장소를 읽도록 허용하지 않는다. 내호아(naehoa.md)와 우중문(ujungmun.md)의 설정 파일은 v0.2의 Phase 2와 Phase 3에서 추가했다.
 
 ## 5. 백엔드 모듈 및 책임
 
@@ -211,7 +215,7 @@ COMPLETED는 실행 프로세스 종료를 뜻하며 모든 항목의 PASS 또�
 - 승인된 LAB-JUICE, LAB-CONTROL-A, LAB-CONTROL-B 및 고정 카탈로그만 지원한다.
 - 서비스/UI/API와 실험 대상은 로컬 전용이다. LAN·인터넷에 열지 않는다.
 - 호스트와 랩의 네트워크 경계, 등록 대상 프로필을 확인한다. 외부 통신, 리다이렉트 및 범위 밖 연결은 수행하지 않는다. 승인된 연결만 허용하는 실제 환경 통제가 필요하며 UI 검증만으로 신뢰하지 않는다.
-- 요청별 5초, 전체 30초, 최대 10개 요청, 실행 동시성 1, 자동 재시도 없음(기존 시나리오 한도 유지).
+- 요청별 5초, 전체 30초, 최대 10개 요청, 실행 동시성 1, 자동 재시도 없음(기존 시나리오 한도 유지). 대상에는 선언된 경로의 GET 요청만 보낸다. v0.2의 LEVEL 3/4에도 같은 한도를 적용한다. 예외는 v0.2.1의 SCN-ALL 하나로, 요청 상한만 20개다. `policy/limits.py`의 `limits_for`가 승인 전 검사, 승인 화면, 실행 엔진, 기록 표시에 같은 값을 제공하며 설정 파일로는 바꿀 수 없다.
 - 실행 직전과 각 점검 시작 전 사용자 중지 및 한도를 검사한다. 진행 중인 요청의 취소/타임아웃과 함께 새로운 요청 시작 금지를 테스트한다.
 - 전체 대상에 대한 임의 공격 생성, 인증 우회, 부하 증가, 대상 변경, 제3자 시스템이나 운영 데이터 처리 없음.
 - 에이전트의 제안은 별도의 읽기 자료이며 등록된 실행 API 호출을 유발하지 않는다.
@@ -286,6 +290,14 @@ erDiagram
 
 `PRAGMA user_version`으로 형식을 구분한다(v0.1.0은 0, v0.1.1은 1). 기존 DB는 `runtime/backups/`에 백업하고 무결성과 내용을 대조한 뒤 한 거래로 변경한다. 기존 표의 내용이 달라지거나 오류가 나면 전체를 취소하고 시작하지 않는다. 더 새로운 형식의 DB는 변경하지 않고 거부한다.
 
+### 7.5 v0.2 데이터 설계 (Phase 1~3 구현)
+
+- DB 형식은 2다. SQLite는 기존 CHECK 제약을 바로 바꿀 수 없으므로 `scenario_items`(stage 1~4)와 `agent_tasks`(agent_id 7개)를 한 거래 안에서 다시 만든다. 행, 순서, 색인, 트리거를 보존하고 7.4절의 백업을 그대로 적용한다. 완료하기 전에 기존 행, 색인·트리거 정의, 참조 무결성을 대조하고 하나라도 다르면 되돌린다.
+- DB 제약, 카탈로그, 역할은 LEVEL 4까지 허용한다. 등록되지 않은 시나리오의 실행 거부는 정책 계층이 담당한다.
+- 카탈로그 버전은 `config/scenarios.json`의 시나리오마다 `catalog_version`으로 선언한다. SCN-001/002는 0.1.0을 유지해 `criteria_hash`가 바뀌지 않고, SCN-003은 0.2.0, SCN-004와 SCN-ALL은 0.3.0을 쓴다. 나중에 추가한 항목은 대상에 선언된 경우에만 `target_config_hash`에 포함하므로, LAB-JUICE의 해시도 그대로다. 항목을 바꾸려면 시나리오 버전을 올려야 하며, 같은 버전의 계획이 저장된 것과 다르면 시작을 거부한다.
+- 과거 실행은 현재 파일이 아니라 DB에 저장된 해당 버전의 계획으로 읽는다.
+- `run_lab_rechecks`: run_id PK·FK, outcome(`MATCHED`, `CHANGED`, `UNKNOWN`), approved_fingerprint, observed_fingerprint, checked_at. 실행을 종료하기 전에 한 번 추가하며 이후 추가·수정·삭제는 트리거가 거부한다. 대상에 요청을 보내지 않고 원본 판정과 실행 시간에 포함하지 않는다. 이전 실행에는 행이 없고 만들지도 않는다.
+
 ## 8. API 설계 (로컬 전용)
 
 아래 API는 SUYANGJE의 자체 관리 인터페이스다. 검증 대상의 API가 아니며 임의 주소나 명령을 전달하지 않는다.
@@ -307,7 +319,7 @@ erDiagram
 | GET | /api/v1/runs/{run_id}/report | 결과 및 현재 보고 상태 조회 | P0 |
 | GET | /api/v1/runs/{run_id}/comparison | 이전 실행과 비교 가능 항목 조회 | P1 |
 | GET | /api/v1/runs/{run_id}/export | 마스킹된 요약 보고서 내보내기 | P1 |
-| GET | /api/v1/reports/integrated | 대상별로 선택한 실행의 통합 보고서 조회 (v0.1.1) | P1 |
+| GET | /api/v1/reports/integrated | 대상별로 선택한 실행의 통합 보고서 조회 (v0.1.1). `scenario`로 보완 전후의 시나리오 선택 (v0.2, 기본 SCN-002) | P1 |
 | GET | /api/v1/reports/integrated/export | 통합 보고서를 Markdown 또는 JSON으로 내보내기 (v0.1.1) | P1 |
 
 통합 보고서는 저장된 기록만 읽는다. `basis`는 `latest`(최근 완료 실행) 또는 `analyzed`(실제 AI 분석을 마친 최근 실행)이고, `before`, `after`, `juice`로 Run ID를 직접 고를 수 있다. 서로 다른 실행의 AI 의견을 합치지 않으며 종합 점수를 만들지 않는다.
@@ -322,13 +334,13 @@ erDiagram
 
 | 이름 | 내부 ID | 역할 | 적용 시나리오 |
 |---|---|---|---|
-| 양광 (Yang Gwang) | YANGGWANG | 검토 배정과 근거 기반 진행 제안 | SCN-001/002 |
-| 맥철장 (Maek Cheoljang) | MAEKCHEOLJANG | L1 결과 검토 | SCN-001/002 |
-| 우문술 (Umun Sul) | UMUNSUL | L2 결과 검토 | SCN-002 |
-| 배구 (Bae Gu) | BAEGU | 독립 검토 후 수행 의견 대조 | SCN-001/002 |
-| 곡사정 (Goksa Jeong) | GOKSAJEONG | 결과·감찰·결정·권고 종합 | SCN-001/002 |
-| 내호아 (Nae Hoa) | NAEHOA | L3 후속 역할 | 미지원 |
-| 우중문 (U Jungmun) | UJUNGMUN | L4 후속 역할 | 미지원 |
+| 양광 (Yang Gwang) | YANGGWANG | 검토 배정과 근거 기반 진행 제안 | SCN-001~004, SCN-ALL |
+| 맥철장 (Maek Cheoljang) | MAEKCHEOLJANG | L1 결과 검토 | SCN-001~004, SCN-ALL |
+| 우문술 (Umun Sul) | UMUNSUL | L2 결과 검토 | SCN-002, SCN-ALL |
+| 배구 (Bae Gu) | BAEGU | 독립 검토 후 수행 의견 대조 | SCN-001~004, SCN-ALL |
+| 곡사정 (Goksa Jeong) | GOKSAJEONG | 결과·감찰·결정·권고 종합 | SCN-001~004, SCN-ALL |
+| 내호아 (Nae Hoa) | NAEHOA | L3 결과 검토 | SCN-003 (v0.2), SCN-ALL |
+| 우중문 (U Jungmun) | UJUNGMUN | L4 결과 검토 | SCN-004 (v0.2), SCN-ALL |
 
 v0.1은 실제 에이전트별 호출을 우선 검증한다. Claude Code 상위 세션에서 양광 역할의 업무 분배·결정 과정을 기록하고 각 역할을 분리 호출하는 것이 구현 목표다. 실제 지원되는 위임 방식 및 설정 문법은 설치 버전의 공식 문서를 확인한 후 4·5단계에서 확정한다. 하위 에이전트의 재위임 제한 등이 있으면 상위 세션/관리자가 양광의 배정 제안을 받아 역할별 호출을 중개한다. 하나의 대화에서 역할만 흉내 내면 SIMULATED로 분류하며 실제 호출 구현 성공과 구별한다.
 
@@ -411,13 +423,13 @@ P0 화면은 하나의 실행 설정 및 결과 상세로 합쳐도 된다. 자�
 ## 13. 설계 인수 기준
 
 - [ ] 기존 FR-001~024, NFR-001~013과 정합성이 확인된다.
-- [ ] SCN-001/002 및 CHECK-001~005만 P0로 구현하며 임의 입력·확장 실행이 없다.
+- [ ] v0.1은 SCN-001/002 및 CHECK-001~005만 P0로 구현하며 임의 입력·확장 실행이 없다.
 - [ ] 실행 정책 및 원본 기록·AI 분석 경계가 코드와 권한으로 분리된다.
-- [ ] 5개 활성 역할 및 배구의 두 감찰 단계에 대한 실제 호출 근거가 확보되거나 미완료 상태가 표시된다.
+- [ ] 활성 역할(v0.1은 5개, v0.2는 7개) 및 배구의 두 감찰 단계에 대한 실제 호출 근거가 확보되거나 미완료 상태가 표시된다.
 - [ ] API/저장/화면/보고서에서 미판정, 실패, 감찰 갈등을 숨기지 않는다.
 - [ ] 동일 조건 재검증은 새 기록으로 저장된다.
 - [ ] 테스트 계획의 필수 안전·무결성 테스트를 통과하며 실제 로컬 실험과 모의 테스트를 구분한다.
 - [ ] 제3자 구성 및 민감정보의 공개 커밋 방지 확인.
-- [ ] 미지원 L3/L4 및 자동 보완 없음. 설치·구현·실측의 미확인 상태를 명확히 기록.
+- [ ] 활성화되지 않은 L3/L4의 실행 거부 및 자동 보완 없음. 설치·구현·실측의 미확인 상태를 명확히 기록.
 
 본 문서는 구현 파일의 목표 구조이며 실제 프로젝트에 코드를 작성하거나 Docker를 실행한 결과가 아니다.

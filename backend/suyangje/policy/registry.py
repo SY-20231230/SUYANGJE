@@ -50,7 +50,7 @@ class ScenarioCatalog:
         self.recommendations = {r.recommendation_id: r for r in catalog.recommendations}
         self.scenarios = {(s.scenario_id, s.version): s for s in scenarios}
         if set(self.checks) != APPROVED_CHECKS:
-            raise PolicyRejected("CATALOG_OUT_OF_SCOPE", "카탈로그가 승인된 CHECK-001~005와 다릅니다.")
+            raise PolicyRejected("CATALOG_OUT_OF_SCOPE", "카탈로그가 승인된 CHECK-001~009와 다릅니다.")
         for scenario in scenarios:
             stages = [self.check(c).stage for c in scenario.check_ids]
             if stages != sorted(stages) or not set(scenario.target_ids) <= set(APPROVED_ORIGINS):
@@ -85,6 +85,6 @@ class ScenarioCatalog:
         if scenario is None:
             raise PolicyRejected(
                 "SCENARIO_NOT_SUPPORTED",
-                "지원하지 않는 시나리오 또는 버전입니다. LEVEL 3/4는 이번 버전에서 실행할 수 없습니다.",
+                "지원하지 않는 시나리오 또는 버전입니다. 등록된 시나리오만 실행할 수 있습니다.",
             )
         return scenario
