@@ -5,6 +5,7 @@ import { useApi } from "../api/useApi";
 import { Command, LAB_VERIFY_COMMAND } from "../components/CopyCommand";
 import { PlanList } from "../components/PlanList";
 import { isActive, kst, shortId } from "../components/format";
+import { currentScenario, levels, scenarioChoices } from "../components/scenarios";
 import { Badge, ErrorNotice, Loading, Notice, Panel } from "../components/ui";
 import type { Approval, PlanStatus } from "../types/api";
 
@@ -18,6 +19,7 @@ export function ExecutePage() {
   const runs = useApi("runs", api.runs);
   const previous = useApi(`previous:${previousId}`, (s) => (previousId ? api.run(previousId, s) : Promise.resolve(null)));
   const [targetId, setTargetId] = useState("");
+  const [scenarioId, setScenarioId] = useState("");
   const [approval, setApproval] = useState<Approval | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [error, setError] = useState<ApiError | null>(null);
@@ -41,7 +43,8 @@ export function ExecutePage() {
     ? targets.data.targets.filter((t) => t.target_id === previous.data!.target_id || (previous.data!.target_id === "LAB-CONTROL-A" && t.target_id === "LAB-CONTROL-B"))
     : targets.data.targets;
   const target = allowed.find((t) => t.target_id === targetId);
-  const scenario = scenarios.data.scenarios.find((s) => (previous.data ? s.scenario_id === previous.data.scenario_id : target && s.target_ids.includes(target.target_id)));
+  const choices = target ? scenarioChoices(scenarios.data.scenarios, target.target_id, previous.data) : [];
+  const scenario = currentScenario(choices, scenarioId);
   const active = runs.data?.find(isActive);
 
   const act = async (work: () => Promise<void>) => {
@@ -89,11 +92,21 @@ export function ExecutePage() {
       <Panel title="2. 시나리오와 실행 예정 항목">
         {scenario && target ? (
           <>
+            {choices.length > 1 && (
+              <div className="choices" role="radiogroup" aria-label="시나리오">
+                {choices.map((s) => (
+                  <label key={s.scenario_id} className={`choice ${scenario.scenario_id === s.scenario_id ? "on" : ""}`}>
+                    <input type="radio" name="scenario" value={s.scenario_id} checked={scenario.scenario_id === s.scenario_id} disabled={busy} onChange={() => { setScenarioId(s.scenario_id); setApproval(null); setError(null); }} />
+                    <span><strong>{s.display_name}</strong><small>{s.scenario_id}, {levels(s)}, 점검 {s.checks.length}개</small></span>
+                  </label>
+                ))}
+              </div>
+            )}
             <p className="lead"><strong>{scenario.display_name}</strong> <span className="dim">{scenario.scenario_id} v{scenario.version}, 카탈로그 v{scenario.catalog_version}</span></p>
             <PlanList plan={target.plans[scenario.scenario_id]} />
           </>
         ) : <p className="empty">대상을 선택하면 적용할 시나리오가 표시됩니다.</p>}
-        <p className="dim">{scenarios.data.unsupported_levels.map((l) => `LEVEL ${l.level} ${l.name}(${l.agent})`).join(", ")}는 이번 버전에서 지원하지 않습니다.</p>
+        {scenarios.data.unsupported_levels.length > 0 && <p className="dim">{scenarios.data.unsupported_levels.map((l) => `LEVEL ${l.level} ${l.name}(${l.agent})`).join(", ")}는 이번 버전에서 지원하지 않습니다.</p>}
       </Panel>
 
       <Panel title="3. 범위 확인과 승인">

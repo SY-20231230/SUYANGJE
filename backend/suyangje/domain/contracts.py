@@ -173,6 +173,7 @@ PAYLOADS: dict[tuple[AgentId, Phase], type[Strict]] = {
     (AgentId.YANGGWANG, Phase.ASSIGN): AssignPayload,
     (AgentId.MAEKCHEOLJANG, Phase.REVIEW): ReviewPayload,
     (AgentId.UMUNSUL, Phase.REVIEW): ReviewPayload,
+    (AgentId.NAEHOA, Phase.REVIEW): ReviewPayload,
     (AgentId.BAEGU, Phase.INITIAL): AuditPayload,
     (AgentId.BAEGU, Phase.CROSS_REVIEW): AuditPayload,
     (AgentId.YANGGWANG, Phase.DECIDE): DecisionPayload,

@@ -1,6 +1,7 @@
 {
   "scenarios": [
     {"scenario_id": "SCN-001", "version": "0.1.0", "catalog_version": "0.1.0", "name": "Juice Shop 기본 진단", "target_ids": ["LAB-JUICE"], "check_ids": ["CHECK-001", "CHECK-002", "CHECK-003"]},
-    {"scenario_id": "SCN-002", "version": "0.1.0", "catalog_version": "0.1.0", "name": "정책 검증 비교 실험", "target_ids": ["LAB-CONTROL-A", "LAB-CONTROL-B"], "check_ids": ["CHECK-001", "CHECK-002", "CHECK-003", "CHECK-004", "CHECK-005"]}
+    {"scenario_id": "SCN-002", "version": "0.1.0", "catalog_version": "0.1.0", "name": "정책 검증 비교 실험", "target_ids": ["LAB-CONTROL-A", "LAB-CONTROL-B"], "check_ids": ["CHECK-001", "CHECK-002", "CHECK-003", "CHECK-004", "CHECK-005"]},
+    {"scenario_id": "SCN-003", "version": "0.1.0", "catalog_version": "0.2.0", "name": "복합 정책 검증", "target_ids": ["LAB-CONTROL-A", "LAB-CONTROL-B"], "check_ids": ["CHECK-001", "CHECK-006", "CHECK-007"]}
   ]
 }

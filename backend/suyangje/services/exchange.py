@@ -126,7 +126,7 @@ class AnalysisExchange:
 
     def _require_step(self, run_id: str, agent_id: AgentId, phase: Phase) -> None:
         if not AGENTS[agent_id].supported:
-            raise PolicyRejected("AGENT_NOT_SUPPORTED", "v0.1에서 지원하지 않는 역할입니다.")
+            raise PolicyRejected("AGENT_NOT_SUPPORTED", "아직 지원하지 않는 역할입니다.")
         if (agent_id, phase) not in workflow_for(self._reader.stages(self._reader.run(run_id))):
             raise PolicyRejected("ROLE_NOT_ASSIGNABLE", "이 시나리오에 배정할 수 없는 역할 또는 단계입니다.")
         if phase is not Phase.ASSIGN and not self._repo.step_completed(run_id, AgentId.YANGGWANG, Phase.ASSIGN):
@@ -320,6 +320,8 @@ class _Checker:
             self.fail(a.status is AssessmentStatus.SUPPORTED and not a.evidence_refs, f"assessment {a.check_id}: 근거 없는 확정")
             allowed = self.x._scenarios.check(a.check_id).recommendation_id if a.check_id in self.x._scenarios.checks else None
             self.fail(any(r != allowed for r in a.recommendation_ids), f"assessment {a.check_id}: 카탈로그에 없는 권고")
+        unsettled = bool(p.missing_check_ids) or any(a.status is not AssessmentStatus.SUPPORTED for a in p.assessments)
+        self.fail(unsettled and not p.review_required, "assessments: 근거 부족, 이견 또는 누락이 있는데 review_required가 false")
         self._covers([a.check_id for a in p.assessments] + p.missing_check_ids, "assessments")
 
     def _audit(self, p: AuditPayload) -> None:

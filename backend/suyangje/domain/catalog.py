@@ -12,7 +12,7 @@ class Strict(BaseModel):
 class CheckDef(Strict):
     check_id: str
     name: str
-    stage: int = Field(ge=1, le=2)
+    stage: int = Field(ge=1, le=3)  # LEVEL 4 is not active yet
     purpose: str
     expected_behavior: str
     recommendation_id: str | None
@@ -88,15 +88,39 @@ class AccessPolicy(Strict):
     marker: str
 
 
+class CompositeHeaderPolicy(Strict):
+    """The same headers on one normal and one error response of the same path."""
+    path: str
+    parameter: str
+    normal_value: str = Field(pattern=r"^\d{1,3}$")
+    normal_status: int
+    error_value: str = Field(pattern=r"^\d{1,3}$")
+    error_status: int
+    required_headers: list[HeaderRule] = Field(min_length=1)
+
+
+class CompositeAccessPolicy(Strict):
+    """A protected path asked once plainly and once with a fixed value outside the documented range."""
+    path: str
+    parameter: str
+    error_value: str = Field(pattern=r"^\d{1,3}$")
+    policy_id: str
+    denied_status: int
+    marker_id: str
+    marker: str
+
+
 class Policies(Strict):
     service: ServicePolicy = Field(alias="CHECK-001")
     headers: HeaderPolicy | None = Field(default=None, alias="CHECK-002")
     diagnostics: DiagnosticPolicy | None = Field(default=None, alias="CHECK-003")
     inputs: InputPolicy | None = Field(default=None, alias="CHECK-004")
     access: AccessPolicy | None = Field(default=None, alias="CHECK-005")
+    composite_headers: CompositeHeaderPolicy | None = Field(default=None, alias="CHECK-006")
+    composite_access: CompositeAccessPolicy | None = Field(default=None, alias="CHECK-007")
 
     def paths(self) -> set[str]:
-        declared = (self.service, self.headers, self.diagnostics, self.inputs, self.access)
+        declared = (self.service, self.headers, self.diagnostics, self.inputs, self.access, self.composite_headers, self.composite_access)
         return {p.path for p in declared if p is not None}
 
 

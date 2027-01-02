@@ -54,7 +54,10 @@ def test_T013_commander_is_told_which_steps_exist(h, run_a):
 def test_T014_uncalled_roles_are_visible(h, run_a):
     a = h.get(f"/runs/{run_a}/analysis")
     assert [x["agent_id"] for x in a["agents"]] == ["YANGGWANG", "MAEKCHEOLJANG", "UMUNSUL", "NAEHOA", "UJUNGMUN", "BAEGU", "GOKSAJEONG"]
-    assert set(steps(a).values()) == {"NOT_CALLED"} and len(steps(a)) == 7
+    states = steps(a)
+    assert states.pop(("NAEHOA", "REVIEW")) == "NOT_APPLICABLE"  # this run has no level 3 check
+    assert set(states.values()) == {"NOT_CALLED"} and len(states) == 7
+    assert [x["agent_id"] for x in a["agents"] if not x["supported"]] == ["UJUNGMUN"]
     assert h.get(f"/runs/{run_a}/report")["report_state"] == "PROGRAM_ONLY"
 
 
@@ -116,7 +119,8 @@ def test_T017_missing_evidence_cannot_be_supported(h, ready_a):
 
 def test_T018_unsupported_roles_and_out_of_scope_work_are_refused(h, lab, run_a):
     sent = len(lab.requests)
-    role_input(h, run_a, "NAEHOA", "REVIEW", 403)
+    assert role_input(h, run_a, "NAEHOA", "REVIEW", 403)["error"]["error_code"] == "ROLE_NOT_ASSIGNABLE"
+    assert role_input(h, run_a, "UJUNGMUN", "REVIEW", 403)["error"]["error_code"] == "AGENT_NOT_SUPPORTED"
     env = envelope(role_input(h, run_a, "YANGGWANG", "ASSIGN"))
     for change in ({"agent_id": "UJUNGMUN"}, {"check_ids": ["CHECK-009"]}):
         bad = copy.deepcopy(env)
@@ -245,7 +249,7 @@ def test_T027_duplicates_and_malformed_data(h, ready_a):
 
 def test_T028_agent_files_grant_read_only():
     files = sorted((ROOT / ".claude/agents").glob("*.md"))
-    assert [f.stem for f in files] == ["baegu", "goksajeong", "maekcheoljang", "umunsul", "yanggwang"]
+    assert [f.stem for f in files] == ["baegu", "goksajeong", "maekcheoljang", "naehoa", "umunsul", "yanggwang"]
     for f in files:
         assert re.search(r"^tools: Read$", f.read_text("utf-8"), re.M)
 

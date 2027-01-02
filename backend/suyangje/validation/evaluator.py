@@ -7,7 +7,7 @@ booleans leave this module.
 import json
 from dataclasses import dataclass
 
-from ..domain.catalog import AccessPolicy, DiagnosticPolicy, HeaderPolicy, InputCase, InputPolicy, ServicePolicy
+from ..domain.catalog import AccessPolicy, CompositeAccessPolicy, CompositeHeaderPolicy, DiagnosticPolicy, HeaderPolicy, InputCase, InputPolicy, ServicePolicy
 from ..domain.enums import Verdict
 
 
@@ -115,3 +115,38 @@ def evaluate_access(policy: AccessPolicy, obs: Observation) -> Outcome:
     if obs.status == policy.denied_status:
         return Outcome(Verdict.PASS, "비인증 요청 거부", "기대한 거부 동작이며 보호 표식이 노출되지 않음", evidence)
     return Outcome(Verdict.INCONCLUSIVE, f"상태 코드 {obs.status}", "상태 코드만으로 접근 정책을 확정할 수 없음", evidence)
+
+
+def evaluate_composite_headers(policy: CompositeHeaderPolicy, normal: Observation, error: Observation) -> Outcome:
+    """Each response is judged only if it is the declared situation; a violation in either one counts."""
+    if normal.is_redirect or error.is_redirect:
+        return REDIRECT
+    evidence, failed, missing = [], [], []
+    for label, obs, expected in (("정상 조건", normal, policy.normal_status), ("오류 조건", error, policy.error_status)):
+        met = {r.policy_id: obs.headers.get(r.name.lower(), "").strip().lower() == r.expected.lower() for r in policy.required_headers}
+        evidence.append(f"{label} 상태 코드 {obs.status} (기대 {expected}), " + ", ".join(f"{r.policy_id} {r.name} 충족 {_yes(met[r.policy_id])}" for r in policy.required_headers))
+        if obs.status != expected:
+            missing.append(label)
+        elif not all(met.values()):
+            failed.append(f"{label} {', '.join(k for k, ok in met.items() if not ok)}")
+    text = "; ".join(evidence)
+    if failed:
+        return Outcome(Verdict.FINDING, f"조건 2건 중 {len(failed)}건에서 헤더 정책 미충족", f"선언된 헤더 정책 미충족: {'; '.join(failed)}", text)
+    if missing:
+        return Outcome(Verdict.INCONCLUSIVE, "정해진 상황이 재현되지 않음", f"기대한 상태 코드가 아니어서 판단할 수 없음: {', '.join(missing)}", text)
+    return Outcome(Verdict.PASS, "두 조건 모두 헤더 정책 충족", "정상 응답과 오류 응답이 선언된 헤더 정책을 모두 충족함", text)
+
+
+def evaluate_composite_access(policy: CompositeAccessPolicy, plain: Observation, error: Observation) -> Outcome:
+    if plain.is_redirect or error.is_redirect:
+        return REDIRECT
+    seen = (("기본 요청", plain), ("범위 밖 입력 요청", error))
+    exposed = [label for label, obs in seen if policy.marker in obs.body]
+    evidence = f"{policy.policy_id} " + "; ".join(
+        f"{label} 상태 코드 {obs.status} (기대 {policy.denied_status}), {policy.marker_id} 노출 {_yes(label in exposed)}" for label, obs in seen)
+    if exposed:
+        return Outcome(Verdict.FINDING, f"조건 2건 중 {len(exposed)}건에서 보호 표식 노출", f"비인증 요청에 실험용 보호 표식이 반환됨: {', '.join(exposed)}", evidence)
+    unclear = [label for label, obs in seen if obs.status != policy.denied_status]
+    if unclear:
+        return Outcome(Verdict.INCONCLUSIVE, "응답의 의미가 모호함", f"상태 코드만으로 접근 정책을 확정할 수 없음: {', '.join(unclear)}", evidence)
+    return Outcome(Verdict.PASS, "두 조건 모두 비인증 요청 거부", "기본 요청과 범위 밖 입력 요청을 모두 거부했고 보호 표식이 노출되지 않음", evidence)

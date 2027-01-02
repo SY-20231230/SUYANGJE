@@ -28,7 +28,7 @@
 | YANGGWANG | 양광 | Yang Gwang | yanggwang.md | Commander | 활성 목표 |
 | MAEKCHEOLJANG | 맥철장 | Maek Cheoljang | maekcheoljang.md | Scout | 활성 목표 |
 | UMUNSUL | 우문술 | Umun Sul | umunsul.md | Vanguard | 활성 목표 |
-| NAEHOA | 내호아 | Nae Hoa | naehoa.md | Main Force | 미지원 (v0.2 Phase 2 예정) |
+| NAEHOA | 내호아 | Nae Hoa | naehoa.md | Main Force | 미지원 (v0.2 Phase 2에서 활성화) |
 | UJUNGMUN | 우중문 | U Jungmun | ujungmun.md | Special Force | 미지원 (v0.2 Phase 3 예정) |
 | BAEGU | 배구 | Bae Gu | baegu.md | Auditor | 활성 목표 |
 | GOKSAJEONG | 곡사정 | Goksa Jeong | goksajeong.md | Reporter | 활성 목표 |
@@ -108,7 +108,7 @@ flowchart TD
 
 ### 4.4 내호아 — NAEHOA (Main Force / LEVEL 3 본대)
 
-v0.1에서는 ID와 역할명만 등록한다. v0.2 Phase 2의 인수 확인 후 활성화한다.
+v0.1에서는 ID와 역할명만 등록했다. v0.2 Phase 2에서 활성화했다.
 
 **책임**
 - CHECK-006(복합 조건의 헤더 정책), CHECK-007(복합 조건의 접근 정책)의 완료 결과를 검토한다.

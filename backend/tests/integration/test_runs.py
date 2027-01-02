@@ -201,8 +201,8 @@ def test_revalidation_only_same_target_or_a_to_b(h):
     assert h.run("LAB-CONTROL-B", previous=b)["previous_run_id"] == b
 
 
-@pytest.mark.parametrize("scenario", ["SCN-003", "LEVEL-3", "LEVEL-4", "SCN-CUSTOM"])
-def test_T011_levels_3_and_4_are_refused(h, lab, scenario):
+@pytest.mark.parametrize("scenario", ["SCN-004", "LEVEL-3", "LEVEL-4", "SCN-CUSTOM"])
+def test_T011_level_4_and_unregistered_scenarios_are_refused(h, lab, scenario):
     assert code(h.post("/approvals", h.scope("LAB-CONTROL-A", scenario), 403)) == "SCENARIO_NOT_SUPPORTED"
     assert lab.requests == []
 

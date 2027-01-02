@@ -41,7 +41,7 @@ export interface Run {
   run_id: string; target_id: string; configuration_version: string; scenario_id: string; scenario_version: string; catalog_version: string;
   state: RunState; approved_scope_summary: string; planned_count: number; request_count: number; started_at: string; finished_at: string | null;
   duration_ms: number | null; previous_run_id: string | null; stop_reason: string | null; summary: Summary;
-  display: { target: string; scenario: string }; policy: RunPolicy; ai: { code: AiCode; label: string }; lab_recheck: LabRecheck;
+  display: { target: string; scenario: string }; policy: RunPolicy; ai: { code: AiCode; label: string }; lab_recheck: LabRecheck; max_requests: number;
 }
 export interface Evidence { evidence_id: string; evidence_summary: string }
 export interface Recommendation { recommendation_id: string; check_id: string; check_name?: string; description: string }
@@ -57,7 +57,7 @@ export interface AgentTask {
   payload: { output?: { reviewed_items?: AuditItem[] } | null; limitations?: string[]; observation?: { tools: string[] } } | null;
 }
 export interface Agent {
-  agent_id: string; name: string; romanized: string; role: string; duty: string; supported: boolean;
+  agent_id: string; name: string; romanized: string; role: string; duty: string; stage: number | null; supported: boolean;
   steps: { phase: string; state: TaskState; task: AgentTask | null }[];
 }
 export interface Assessment {

@@ -7,6 +7,7 @@ from suyangje.domain.catalog import TargetFile
 from suyangje.domain.errors import PolicyRejected
 from suyangje.main import ROOT
 from suyangje.policy.approvals import APPROVAL_TTL_S, ApprovalStore, ApprovedScope
+from suyangje.policy.budget import planned_requests
 from suyangje.policy.limits import LIMITS
 from suyangje.policy.registry import ScenarioCatalog, TargetRegistry
 from suyangje.policy.scope import ScopedTransport, ScopeViolation
@@ -45,9 +46,7 @@ def test_scenarios_fit_the_request_budget():
     catalog, registry = ScenarioCatalog.load(ROOT / "config"), TargetRegistry(PROFILES)
     for s in catalog.scenarios.values():
         for t in s.target_ids:
-            p = registry.get(t).policies
-            planned = sum(x is not None for x in (p.service, p.headers, p.diagnostics, p.access)) + (len(p.inputs.cases) if p.inputs else 0)
-            assert planned <= LIMITS.max_requests
+            assert planned_requests(registry.get(t), s) <= LIMITS.max_requests
 
 
 def test_approval_is_single_use_bound_and_short_lived():

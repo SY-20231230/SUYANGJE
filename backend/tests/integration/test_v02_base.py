@@ -377,8 +377,8 @@ def test_T034_agent_files_state_the_rules():
 def later_catalog(config):
     """What the next phases do: a new check and a new catalog version, nothing else."""
     def change(d):
-        d["catalog_version"] = "0.2.0"
-        d["checks"].append({**d["checks"][-1], "check_id": "CHECK-006", "recommendation_id": None})
+        d["catalog_version"] = "0.3.0"
+        d["checks"].append({**d["checks"][-1], "check_id": "CHECK-008", "recommendation_id": None})
     edit_json(config / "catalog.json", change)
 
 
@@ -389,15 +389,15 @@ def test_T035_new_checks_do_not_break_existing_runs(make, tmp_path, monkeypatch)
     review_all(h, a["run_id"])
     before = h.get(f"/runs/{a['run_id']}/report")
     later_catalog(config)
-    monkeypatch.setattr(registry, "APPROVED_CHECKS", registry.APPROVED_CHECKS | {"CHECK-006"})
+    monkeypatch.setattr(registry, "APPROVED_CHECKS", registry.APPROVED_CHECKS | {"CHECK-008"})
     h = make(config=config)
-    assert h.get("/scenarios")["catalog_version"] == "0.2.0" and h.get(f"/runs/{a['run_id']}/report") == before
+    assert h.get("/scenarios")["catalog_version"] == "0.3.0" and h.get(f"/runs/{a['run_id']}/report") == before
     b = h.run("LAB-CONTROL-B", previous=a["run_id"])
     assert b["catalog_version"] == "0.1.0" and b["policy"]["criteria_hash"] == a["policy"]["criteria_hash"]
     c = h.get(f"/runs/{b['run_id']}/comparison")["comparison"]
     assert c["comparability"] == "COMPARABLE" and c["improvement_rate"] == 1
     plan = h.get("/targets")["targets"][1]["plans"]["SCN-002"]
-    assert next(p for p in plan if p["check_id"] == "CHECK-006")["status"] == "OUT_OF_SCOPE"
+    assert next(p for p in plan if p["check_id"] == "CHECK-008")["status"] == "OUT_OF_SCOPE"
 
 
 @pytest.mark.parametrize("target,scenario,expected", [("LAB-JUICE", "SCN-001", "JUICE"), ("LAB-CONTROL-A", "SCN-002", "CONTROL"), ("LAB-CONTROL-B", "SCN-002", "CONTROL")])
@@ -454,7 +454,7 @@ def test_T036_only_runs_of_the_selected_scenario_are_used(two):
         assert {t["run"]["scenario_id"] for t in r["targets"]} == {scenario, "SCN-001"}
         assert any("다른 시나리오로 완료된 실행이 1건" in n for n in r["selection"]["targets"][0]["notes"])
         assert not any("더 최근에" in n for t in r["selection"]["targets"] for n in t["notes"])
-    assert [s["scenario_id"] for s in default["selection"]["scenarios"]] == ["SCN-002", TEST_SCENARIO]
+    assert [s["scenario_id"] for s in default["selection"]["scenarios"]] == ["SCN-002", "SCN-003", TEST_SCENARIO]
     text = h.http.get(f"/api/v1/reports/integrated/export?scenario={TEST_SCENARIO}").text
     assert at in text and a2 not in text
 
@@ -464,7 +464,7 @@ def test_T036_a_missing_scenario_is_empty_and_a_foreign_run_is_refused(two):
     at = two.run("LAB-CONTROL-A", TEST_SCENARIO)
     assert picks(h.get("/reports/integrated"))["before"] is None  # not filled with the other scenario's run
     assert h.get(f"/reports/integrated?before={at}", 409)["error"]["error_code"] == "SCENARIO_MISMATCH"
-    for scenario in ("SCN-001", "SCN-003", "SCN-004", "x"):
+    for scenario in ("SCN-001", "SCN-004", "x"):
         assert h.get(f"/reports/integrated?scenario={scenario}", 403)["error"]["error_code"] == "SCENARIO_NOT_SUPPORTED"
 
 

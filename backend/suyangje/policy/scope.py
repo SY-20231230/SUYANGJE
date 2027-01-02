@@ -13,7 +13,7 @@ APPROVED_ORIGINS: dict[str, tuple[str, str, int]] = {
     "LAB-CONTROL-A": ("http", "127.0.0.1", 8102),
     "LAB-CONTROL-B": ("http", "127.0.0.1", 8103),
 }
-APPROVED_CHECKS = frozenset(f"CHECK-00{n}" for n in range(1, 6))
+APPROVED_CHECKS = frozenset(f"CHECK-00{n}" for n in range(1, 8))
 # A manual fix may be re-validated on the hardened control app (EXP-03).
 REVALIDATION_PAIRS = frozenset({("LAB-CONTROL-A", "LAB-CONTROL-B")})
 

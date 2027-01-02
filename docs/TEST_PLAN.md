@@ -368,7 +368,7 @@ T-014/016의 실제 역할 호출 이력과 자료 분리 확인은 단위 테�
 
 ### 11.1.1 v0.2 추가 테스트
 
-T-031~036은 Phase 1에서 구현해 합성 자료와 모의 전송으로 통과했다(`backend/tests/integration/test_v02_base.py`, 2027-01-03). T-029와 T-030은 NOT_RUN이다. 실제 랩 실행과 실제 AI 호출로는 아직 확인하지 않았다.
+T-031~036은 Phase 1에서 구현해 합성 자료와 모의 전송으로 통과했다(`backend/tests/integration/test_v02_base.py`, 2027-01-03). T-029는 Phase 2에서 합성 자료(`backend/tests/integration/test_level3.py`)와 실제 로컬 랩, 실제 AI 호출로 통과했다(2027-01-03, [결과](TEST_RESULTS.md#v020-개발-중)). T-030은 NOT_RUN이다.
 
 | Test ID | 검증 조건 | 기대 결과 | 상위 명세 | 단계 |
 |---|---|---|---|---|

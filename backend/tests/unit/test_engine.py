@@ -29,7 +29,7 @@ def test_T006_cancel_between_requests_also_stops_the_run():
         return state
 
     assert asyncio.run(scenario()) == (RunState.CANCELLED, "USER_CANCELLED")
-    assert len(sent) == 1 and results == [Verdict.PASS] + [Verdict.SKIPPED] * 4
+    assert len(sent) == 1 and results == [Verdict.PASS] + [Verdict.SKIPPED] * (len(checks) - 1)
 
 
 def test_T007_run_limit_ends_the_run_even_if_the_timer_fires_early(monkeypatch):

@@ -17,6 +17,7 @@ from suyangje.policy.lab_state import LabUnavailable, inspect_lab
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = ["docker", "compose", "-f", str(ROOT / "lab" / "compose.yaml")]
+CONTROL_APPS = ("control-a", "control-b")
 ATTESTATION = ROOT / "runtime" / "lab_isolation.json"
 VALID_FOR = timedelta(hours=4)
 
@@ -59,7 +60,8 @@ def main() -> int:
     if command == "status":
         return subprocess.run([*COMPOSE, "ps"]).returncode
     if command == "up":
-        if subprocess.run([*COMPOSE, "up", "-d"]).returncode:
+        # The app file is mounted, so Compose sees no change when it is edited and would leave the old code running.
+        if subprocess.run([*COMPOSE, "up", "-d"]).returncode or subprocess.run([*COMPOSE, "up", "-d", "--no-deps", "--force-recreate", *CONTROL_APPS]).returncode:
             return 1
         wait_until_listening()
     return 0 if verify() else 1

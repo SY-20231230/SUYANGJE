@@ -19,6 +19,7 @@ from .registry import ScenarioCatalog
 # Changes when a rule that turns an observation into a verdict changes, not with every release.
 ENGINE_VERSION = "0.1.1"
 STATUS_ONLY = "사전 선언한 상태 코드로 응답 (대상 구성의 일치 여부는 확인하지 않음)"
+_FIRST_CHECKS = frozenset(f"CHECK-00{n}" for n in range(1, 6))  # v0.1 hashed these even when undeclared
 NO_POLICY = "정책이 정의되지 않아 기대 동작이 없음"
 
 
@@ -39,6 +40,8 @@ def _rules(policies: Policies) -> dict[str, dict | None]:
     """Rules per check. Response markers are kept as digests: enough to notice a change, nothing to leak."""
     out: dict[str, dict | None] = {}
     for check_id, rule in policies.model_dump(by_alias=True).items():
+        if rule is None and check_id not in _FIRST_CHECKS:
+            continue  # a check added later must not change the hash of a target that does not declare it
         if rule and "marker" in rule:
             rule = {**{k: v for k, v in rule.items() if k != "marker"}, "marker_digest": digest(rule["marker"])}
         out[check_id] = rule
@@ -66,7 +69,7 @@ def policy_record(profile: TargetProfile, scenario: Scenario, scenarios: Scenari
     rules = _rules(profile.policies)
     snapshot = {
         "scenario_id": scenario.scenario_id, "scenario_version": scenario.version, "catalog_version": scenario.catalog_version,
-        "checks": {c: rules[c] for c in scenario.check_ids},
+        "checks": {c: rules.get(c) for c in scenario.check_ids},
     }
     if contains_secret(json.dumps([snapshot, profile.policy_version], ensure_ascii=False)):
         raise PolicyRejected("POLICY_CONTAINS_SECRET", "대상 정책에 민감한 형태의 값이 있어 기록하거나 실행하지 않았습니다. 요청을 전송하지 않았습니다.")

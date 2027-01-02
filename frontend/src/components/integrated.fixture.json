@@ -49,6 +49,10 @@
    {
     "scenario_id": "SCN-002",
     "label": "확장 보안 검증"
+   },
+   {
+    "scenario_id": "SCN-003",
+    "label": "복합 보안 검증"
    }
   ]
  },
@@ -103,7 +107,8 @@
      "outcome": "MATCHED",
      "label": "일치",
      "detail": "실행이 끝난 직후의 랩 구성이 승인할 때와 같습니다."
-    }
+    },
+    "max_requests": 10
    },
    "status": {
     "execution": {
@@ -322,7 +327,8 @@
      "outcome": "MATCHED",
      "label": "일치",
      "detail": "실행이 끝난 직후의 랩 구성이 승인할 때와 같습니다."
-    }
+    },
+    "max_requests": 10
    },
    "status": {
     "execution": {
@@ -484,7 +490,8 @@
      "outcome": "MATCHED",
      "label": "일치",
      "detail": "실행이 끝난 직후의 랩 구성이 승인할 때와 같습니다."
-    }
+    },
+    "max_requests": 10
    },
    "status": {
     "execution": {

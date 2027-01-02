@@ -286,11 +286,11 @@ erDiagram
 
 `PRAGMA user_version`으로 형식을 구분한다(v0.1.0은 0, v0.1.1은 1). 기존 DB는 `runtime/backups/`에 백업하고 무결성과 내용을 대조한 뒤 한 거래로 변경한다. 기존 표의 내용이 달라지거나 오류가 나면 전체를 취소하고 시작하지 않는다. 더 새로운 형식의 DB는 변경하지 않고 거부한다.
 
-### 7.5 v0.2 데이터 설계 (Phase 1 구현, 미배포)
+### 7.5 v0.2 데이터 설계 (Phase 1~2 구현, 미배포)
 
 - DB 형식은 2다. SQLite는 기존 CHECK 제약을 바로 바꿀 수 없으므로 `scenario_items`(stage 1~4)와 `agent_tasks`(agent_id 7개)를 한 거래 안에서 다시 만든다. 행, 순서, 색인, 트리거를 보존하고 7.4절의 백업을 그대로 적용한다. 완료하기 전에 기존 행, 색인·트리거 정의, 참조 무결성을 대조하고 하나라도 다르면 되돌린다.
-- DB 제약은 LEVEL 3/4를 받을 수 있지만 카탈로그와 역할은 아직 허용하지 않는다. 실행 거부는 정책 계층이 담당한다.
-- 카탈로그 버전은 `config/scenarios.json`의 시나리오마다 `catalog_version`으로 선언한다. SCN-001/002는 0.1.0을 유지해 `criteria_hash`가 바뀌지 않는다. 항목을 바꾸려면 시나리오 버전을 올려야 하며, 같은 버전의 계획이 저장된 것과 다르면 시작을 거부한다.
+- DB 제약은 LEVEL 4까지 받을 수 있지만 카탈로그와 역할은 LEVEL 3까지만 허용한다. 실행 거부는 정책 계층이 담당한다.
+- 카탈로그 버전은 `config/scenarios.json`의 시나리오마다 `catalog_version`으로 선언한다. SCN-001/002는 0.1.0을 유지해 `criteria_hash`가 바뀌지 않고, SCN-003은 0.2.0을 쓴다. 나중에 추가한 항목은 대상에 선언된 경우에만 `target_config_hash`에 포함하므로, LAB-JUICE의 해시도 그대로다. 항목을 바꾸려면 시나리오 버전을 올려야 하며, 같은 버전의 계획이 저장된 것과 다르면 시작을 거부한다.
 - 과거 실행은 현재 파일이 아니라 DB에 저장된 해당 버전의 계획으로 읽는다.
 - `run_lab_rechecks`: run_id PK·FK, outcome(`MATCHED`, `CHANGED`, `UNKNOWN`), approved_fingerprint, observed_fingerprint, checked_at. 실행을 종료하기 전에 한 번 추가하며 이후 추가·수정·삭제는 트리거가 거부한다. 대상에 요청을 보내지 않고 원본 판정과 실행 시간에 포함하지 않는다. 이전 실행에는 행이 없고 만들지도 않는다.
 
@@ -330,12 +330,12 @@ erDiagram
 
 | 이름 | 내부 ID | 역할 | 적용 시나리오 |
 |---|---|---|---|
-| 양광 (Yang Gwang) | YANGGWANG | 검토 배정과 근거 기반 진행 제안 | SCN-001/002 |
-| 맥철장 (Maek Cheoljang) | MAEKCHEOLJANG | L1 결과 검토 | SCN-001/002 |
+| 양광 (Yang Gwang) | YANGGWANG | 검토 배정과 근거 기반 진행 제안 | SCN-001~003 |
+| 맥철장 (Maek Cheoljang) | MAEKCHEOLJANG | L1 결과 검토 | SCN-001~003 |
 | 우문술 (Umun Sul) | UMUNSUL | L2 결과 검토 | SCN-002 |
-| 배구 (Bae Gu) | BAEGU | 독립 검토 후 수행 의견 대조 | SCN-001/002 |
-| 곡사정 (Goksa Jeong) | GOKSAJEONG | 결과·감찰·결정·권고 종합 | SCN-001/002 |
-| 내호아 (Nae Hoa) | NAEHOA | L3 결과 검토 | SCN-003 (v0.2 Phase 2 예정, 현재 미지원) |
+| 배구 (Bae Gu) | BAEGU | 독립 검토 후 수행 의견 대조 | SCN-001~003 |
+| 곡사정 (Goksa Jeong) | GOKSAJEONG | 결과·감찰·결정·권고 종합 | SCN-001~003 |
+| 내호아 (Nae Hoa) | NAEHOA | L3 결과 검토 | SCN-003 (v0.2) |
 | 우중문 (U Jungmun) | UJUNGMUN | L4 결과 검토 | SCN-004 (v0.2 Phase 3 예정, 현재 미지원) |
 
 v0.1은 실제 에이전트별 호출을 우선 검증한다. Claude Code 상위 세션에서 양광 역할의 업무 분배·결정 과정을 기록하고 각 역할을 분리 호출하는 것이 구현 목표다. 실제 지원되는 위임 방식 및 설정 문법은 설치 버전의 공식 문서를 확인한 후 4·5단계에서 확정한다. 하위 에이전트의 재위임 제한 등이 있으면 상위 세션/관리자가 양광의 배정 제안을 받아 역할별 호출을 중개한다. 하나의 대화에서 역할만 흉내 내면 SIMULATED로 분류하며 실제 호출 구현 성공과 구별한다.

@@ -5,12 +5,13 @@ from ..domain.display import AI_STATES, LAB_RECHECKS, VERDICTS, check_name, fail
 from ..domain.enums import ACTIVE_STATES, REVIEWABLE_STATES, AgentId, Consistency, Phase, ProposedStatus, RunState, SourceType, TaskState, Verdict
 from ..domain.errors import Conflict, NotFound
 from ..persistence.repository import Repository
+from ..policy.limits import LIMITS
 from ..policy.registry import ScenarioCatalog
 from ..reporting.compose import LAB_DOUBT, check_effects, open_items, status
 from ..reporting.metrics import compare, summarize
 
 CAVEATS = [
-    "이 결과는 고정된 CHECK-001~005 정책에 대한 관측이며 전체 보안 수준이나 침투 가능성을 뜻하지 않습니다.",
+    "이 결과는 승인된 고정 점검 항목에 대한 관측이며 전체 보안 수준이나 침투 가능성을 뜻하지 않습니다.",
     "AI 의견과 감찰은 같은 최소 증거를 해석한 것이며 별도로 수집한 증거가 아닙니다.",
     "SUYANGJE는 대상을 수정하지 않습니다. 권고는 관리자가 직접 적용한 뒤 재검증해야 합니다.",
 ]
@@ -58,7 +59,7 @@ class ReadService:
                 **run, "summary": summarize(run["planned_count"], counts.get(run_id, {})),
                 "display": {"target": target_name(run["target_id"]), "scenario": scenario_name(run["scenario_id"])},
                 "policy": _public_policy(policies.get(run_id)), "ai": self._ai_state(run, steps.get(run_id)),
-                "lab_recheck": _public_recheck(rechecks.get(run_id)),
+                "lab_recheck": _public_recheck(rechecks.get(run_id)), "max_requests": LIMITS.max_requests,
             })
         return out
 
@@ -195,7 +196,7 @@ class ReadService:
                 steps.append({"phase": phase, "state": state, "task": latest})
             agents.append({
                 "agent_id": spec.agent_id, "name": spec.name, "romanized": spec.romanized, "role": spec.role, "duty": spec.duty,
-                "supported": spec.supported, "steps": steps,
+                "stage": spec.stage, "supported": spec.supported, "steps": steps,
             })
         hold = self._hold_reasons(run, applicable, tasks, data)
         decision = data["command_decisions"][-1] if data["command_decisions"] else None

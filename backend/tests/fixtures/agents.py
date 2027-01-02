@@ -3,6 +3,7 @@
 import json
 import uuid
 
+from suyangje.domain.agents import WORKFLOW
 from suyangje.domain.ids import digest
 
 STEPS = [("YANGGWANG", "ASSIGN"), ("BAEGU", "INITIAL"), ("MAEKCHEOLJANG", "REVIEW"), ("UMUNSUL", "REVIEW"),
@@ -70,8 +71,10 @@ def assign(h, run_id):
 
 
 def review_all(h, run_id, steps=None, **per_phase):
-    done = {(t["agent_id"], t["phase"]) for t in h.get(f"/runs/{run_id}/analysis")["tasks"] if t["state"] == "COMPLETED"}
-    for agent, phase in steps or STEPS:
+    analysis = h.get(f"/runs/{run_id}/analysis")
+    done = {(t["agent_id"], t["phase"]) for t in analysis["tasks"] if t["state"] == "COMPLETED"}
+    unneeded = {(a["agent_id"], s["phase"]) for a in analysis["agents"] for s in a["steps"] if s["state"] == "NOT_APPLICABLE"}
+    for agent, phase in steps or [s for s in WORKFLOW if s not in unneeded]:
         if (agent, phase) in done:
             continue
         submit(h, run_id, envelope(role_input(h, run_id, agent, phase), **per_phase.get(phase, {})))

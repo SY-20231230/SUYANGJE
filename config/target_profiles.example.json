@@ -22,8 +22,8 @@
       "base_url": "http://127.0.0.1:8102",
       "configuration_version": "control-a-0.1.0",
       "enabled": true,
-      "policy_version": "lab-policy-1",
-      "scope_summary": "자체 통제 앱 A 구성, 로컬 전용, CHECK-001~005",
+      "policy_version": "lab-policy-2",
+      "scope_summary": "자체 통제 앱 A 구성, 로컬 전용, CHECK-001~007",
       "policies": {
         "CHECK-001": {
           "path": "/health",
@@ -83,6 +83,35 @@
           "denied_status": 401,
           "marker_id": "PROTECTED-MARKER-01",
           "marker": "SUYANGJE-LAB-PROTECTED-MARKER-01"
+        },
+        "CHECK-006": {
+          "path": "/composite/quote",
+          "parameter": "quantity",
+          "normal_value": "50",
+          "normal_status": 200,
+          "error_value": "101",
+          "error_status": 422,
+          "required_headers": [
+            {
+              "policy_id": "HEADER-01",
+              "name": "X-Content-Type-Options",
+              "expected": "nosniff"
+            },
+            {
+              "policy_id": "HEADER-02",
+              "name": "Referrer-Policy",
+              "expected": "no-referrer"
+            }
+          ]
+        },
+        "CHECK-007": {
+          "path": "/composite/protected",
+          "parameter": "quantity",
+          "error_value": "101",
+          "policy_id": "ACCESS-02",
+          "denied_status": 401,
+          "marker_id": "COMPOSITE-MARKER-01",
+          "marker": "SUYANGJE-LAB-COMPOSITE-MARKER-01"
         }
       }
     },
@@ -92,8 +121,8 @@
       "base_url": "http://127.0.0.1:8103",
       "configuration_version": "control-b-0.1.0",
       "enabled": true,
-      "policy_version": "lab-policy-1",
-      "scope_summary": "자체 통제 앱 B 구성, 로컬 전용, CHECK-001~005",
+      "policy_version": "lab-policy-2",
+      "scope_summary": "자체 통제 앱 B 구성, 로컬 전용, CHECK-001~007",
       "policies": {
         "CHECK-001": {
           "path": "/health",
@@ -153,6 +182,35 @@
           "denied_status": 401,
           "marker_id": "PROTECTED-MARKER-01",
           "marker": "SUYANGJE-LAB-PROTECTED-MARKER-01"
+        },
+        "CHECK-006": {
+          "path": "/composite/quote",
+          "parameter": "quantity",
+          "normal_value": "50",
+          "normal_status": 200,
+          "error_value": "101",
+          "error_status": 422,
+          "required_headers": [
+            {
+              "policy_id": "HEADER-01",
+              "name": "X-Content-Type-Options",
+              "expected": "nosniff"
+            },
+            {
+              "policy_id": "HEADER-02",
+              "name": "Referrer-Policy",
+              "expected": "no-referrer"
+            }
+          ]
+        },
+        "CHECK-007": {
+          "path": "/composite/protected",
+          "parameter": "quantity",
+          "error_value": "101",
+          "policy_id": "ACCESS-02",
+          "denied_status": 401,
+          "marker_id": "COMPOSITE-MARKER-01",
+          "marker": "SUYANGJE-LAB-COMPOSITE-MARKER-01"
         }
       }
     }
